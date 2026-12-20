@@ -207,10 +207,15 @@ export interface FormBodyReader {
 
 export const formBody: FormBodyReader = async <T = Record<string, File | string>>(request: Request, schema?: StandardSchemaV1<unknown, T>): Promise<T> => {
   assertBodyUnused(request)
-  const form = await request.formData()
   const parsed: Record<string, File | string> = {}
-  for (const [key, value] of form.entries())
-    parsed[key] = value
+  try {
+    const form = await request.formData()
+    for (const [key, value] of form.entries())
+      parsed[key] = value
+  }
+  catch {
+    throw new Rejection(400, 'Invalid form body')
+  }
   return schema === undefined
     ? parsed as T
     : applySchema(parsed, schema, 422)

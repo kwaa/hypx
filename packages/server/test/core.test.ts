@@ -540,6 +540,22 @@ describe('@hypx/server JS-natural conveniences', () => {
     expect(await res.json()).toEqual({ name: 'hypx', session: 'abc123' })
   })
 
+  it('malformed form body is a 400 Rejection, not a raw parse throw', async () => {
+    const app = router()
+      .post('/form', async (req) => {
+        await formBody(req)
+        return text('ok')
+      })
+
+    const res = await app.fetch(new Request('http://localhost/form', {
+      body: 'garbage with no matching boundary',
+      headers: { 'content-type': 'multipart/form-data; boundary=ZZZ' },
+      method: 'POST',
+    }))
+    expect(res.status).toBe(400)
+    expect(await res.json()).toEqual({ error: 'Invalid form body' })
+  })
+
   it('withHeader mutates and returns the response', async () => {
     const app = router()
       .get('/x', () => withHeader(text('x'), 'x-added', 'yes'))

@@ -15,11 +15,6 @@ export default defineConfig([
   {
     ...shared,
     clean: true,
-    entry: ['src/index.ts'],
-  },
-  {
-    ...shared,
-    clean: false,
-    entry: ['src/polyfill.ts'],
+    entry: ['src/index.ts', 'src/polyfill.ts'],
   },
 ])
