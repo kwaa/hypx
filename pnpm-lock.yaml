@@ -286,9 +286,9 @@ importers:
 
   docs:
     devDependencies:
-      '@hypx/http':
+      '@hypx/server':
         specifier: workspace:*
-        version: link:../packages/http
+        version: link:../packages/server
       '@hypx/signal':
         specifier: workspace:*
         version: link:../packages/signal
@@ -320,7 +320,7 @@ importers:
         specifier: 'catalog:'
         version: 3.5.48(typescript@6.0.3)
 
-  packages/http:
+  packages/server:
     devDependencies:
       '@elysiajs/node':
         specifier: 'catalog:'

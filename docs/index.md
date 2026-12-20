@@ -20,11 +20,11 @@ features:
   - title: '@hypx/signal'
     details: A fast, conformant TC39 Signals polyfill built on alien-signals (~2.2 KB gzip) with State, Computed, and subtle Watcher APIs.
     link: /signal/
-  - title: '@hypx/http'
+  - title: '@hypx/server'
     details: Composable Web Standards HTTP router (~3.5 KB gzip) with typed extractors, Standard Schema validation, and Bun & Node adapters.
     link: /http/
   - title: Tiny footprints
-    details: Every package is a few KB gzipped. @hypx/signal builds on alien-signals and @hypx/http bundles cors-edge for CORS; both dependencies are inlined into the published builds.
+    details: Every package is a few KB gzipped. @hypx/signal builds on alien-signals and @hypx/server bundles cors-edge for CORS; both dependencies are inlined into the published builds.
   - title: Web Standards first
     details: Built directly on Request, Response, and modern ESNext primitives across Bun, Node.js, and browsers.
 ---

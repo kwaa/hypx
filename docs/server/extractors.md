@@ -3,7 +3,7 @@
 A handler is a plain function from `Request` to a response. Handlers that need routing data take a second argument, a context with the route `params` and bound app `state`. Everything else is read from the request with free functions:
 
 ```ts
-import { json, query, router } from '@hypx/http'
+import { json, query, router } from '@hypx/server'
 
 const app = router()
   .get('/users/:id', (req, ctx) => json({
@@ -22,7 +22,7 @@ Access request data with these helpers:
 - `jsonBody(req)` parses the JSON body. `jsonBody<T>(req)` types the result. `jsonBody(req, schema)` validates the parsed value.
 - `textBody(req)` returns the body as a string.
 - `formBody(req)` parses a form body. `formBody<T>(req)` types the result. `formBody(req, schema)` validates the parsed value.
-- `cookie(req, 'name')` returns one cookie value from the `Cookie` header, percent-decoded, or `undefined` when missing. Pair it with `setCookie(response, name, value, options?)` from `@hypx/http` to write cookies (values are percent-encoded on write).
+- `cookie(req, 'name')` returns one cookie value from the `Cookie` header, percent-decoded, or `undefined` when missing. Pair it with `setCookie(response, name, value, options?)` from `@hypx/server` to write cookies (values are percent-encoded on write).
 - `state<S>(req)` returns the application state bound with `withState()`, for one-argument handlers. Two-argument handlers read `ctx.state` instead.
 - Headers are on the request itself: `req.headers.get('x-client')`.
 
@@ -31,7 +31,7 @@ Body readers (`jsonBody`, `textBody`, `formBody`) run in the order you call them
 Read a single query parameter when you do not need the rest.
 
 ```ts
-import { json, query, router } from '@hypx/http'
+import { json, query, router } from '@hypx/server'
 
 const app = router()
   .get('/search', req => json({
@@ -47,9 +47,9 @@ console.log(await response.json())
 Pass a schema to the body readers, or call `validate(schema, value)` for other parsed data such as the query record. The schema must follow the Standard Schema spec, so any compatible validator works. Validation failures throw a `Rejection`.
 
 ```ts
-import type { StandardSchemaV1 } from '@hypx/http'
+import type { StandardSchemaV1 } from '@hypx/server'
 
-import { jsonBody, router, text } from '@hypx/http'
+import { jsonBody, router, text } from '@hypx/server'
 
 const bodySchema: StandardSchemaV1<unknown, { count: number }> = {
   '~standard': {
@@ -93,7 +93,7 @@ The error body is JSON. It contains an `error` message and, when a schema report
 Throw a `Rejection` in a handler to stop the request yourself. The router turns a thrown `Rejection` into a JSON response with the status and message you pass. Other errors pass through to the caller of `fetch`, unless an `onError` handler is set.
 
 ```ts
-import { Rejection, router, text } from '@hypx/http'
+import { Rejection, router, text } from '@hypx/server'
 
 const app = router()
   .get('/fail', () => {
@@ -111,7 +111,7 @@ console.log(await response.json())
 Type the state with `router<AppState>()`. Read it as `ctx.state` in a two-argument handler, or with `state<AppState>(req)` in a one-argument handler. Call `withState()` with the value to bind it, before or after registering handlers. For standalone handlers, capturing the value in a closure is just as good and needs no binding.
 
 ```ts
-import { json, router } from '@hypx/http'
+import { json, router } from '@hypx/server'
 
 interface AppState {
   prefix: string
@@ -130,7 +130,7 @@ console.log(await response.json())
 Create a key with `createExtension<T>()`. Store a value on a request with `setExtension()`. Read it anywhere with `getExtension()`.
 
 ```ts
-import { createExtension, getExtension, json, router, setExtension } from '@hypx/http'
+import { createExtension, getExtension, json, router, setExtension } from '@hypx/server'
 
 const userKey = createExtension<{ role: string }>('user')
 

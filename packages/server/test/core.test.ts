@@ -48,7 +48,7 @@ const makeSchema = <T>(validate: (value: unknown) => T): StandardSchemaV1<unknow
   },
 })
 
-describe('@hypx/http core', () => {
+describe('@hypx/server core', () => {
   it('handles static, parameterized, and wildcard routes', async () => {
     const app = router()
       .get('/', () => text('Hi'))
@@ -235,7 +235,7 @@ describe('@hypx/http core', () => {
   })
 })
 
-describe('@hypx/http error handling and routing semantics', () => {
+describe('@hypx/server error handling and routing semantics', () => {
   it('routes thrown errors to onError for sync and async handlers', async () => {
     const app = router()
       .get('/sync', () => {
@@ -478,7 +478,7 @@ describe('@hypx/http error handling and routing semantics', () => {
   })
 })
 
-describe('@hypx/http JS-natural conveniences', () => {
+describe('@hypx/server JS-natural conveniences', () => {
   it('reads ctx.state in handlers registered after withState()', async () => {
     interface AppState {
       prefix: string
@@ -549,7 +549,7 @@ describe('@hypx/http JS-natural conveniences', () => {
   })
 })
 
-describe('@hypx/http per-route layers and cookie writing', () => {
+describe('@hypx/server per-route layers and cookie writing', () => {
   it('scopes middleware to a single route with variadic verb arguments', async () => {
     const requireAuth = async (request: Request, next: Next): Promise<Response> =>
       request.headers.get('authorization') === 'Bearer secret'

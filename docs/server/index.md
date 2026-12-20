@@ -1,21 +1,21 @@
-# @hypx/http
+# @hypx/server
 
-`@hypx/http` is a router for the Web Standards `Request` and `Response` types. You build a router, add routes, and call `fetch` with a `Request`. The router returns a `Response` or a promise for one.
+`@hypx/server` is a router for the Web Standards `Request` and `Response` types. You build a router, add routes, and call `fetch` with a `Request`. The router returns a `Response` or a promise for one.
 
 ## Install
 
 ```sh
-pnpm add @hypx/http
+pnpm add @hypx/server
 ```
 
-Validation accepts any Standard Schema v1 library (such as Zod, Valibot, or ArkType). `@standard-schema/spec` types are bundled in `@hypx/http` and declared as an optional peer dependency, so no extra install is required. See [Handlers and request data](/http/extractors) for schemas.
+Validation accepts any Standard Schema v1 library (such as Zod, Valibot, or ArkType). `@standard-schema/spec` types are bundled in `@hypx/server` and declared as an optional peer dependency, so no extra install is required. See [Handlers and request data](/server/extractors) for schemas.
 
 ## Create a router
 
-Create a router with `router()`. Add a route with a method helper such as `get()` or `post()`. The handler can return a string, a `Response`, or a response helper such as `text()` or `json()`. See [Responses](/http/responses) for the helpers.
+Create a router with `router()`. Add a route with a method helper such as `get()` or `post()`. The handler can return a string, a `Response`, or a response helper such as `text()` or `json()`. See [Responses](/server/responses) for the helpers.
 
 ```ts
-import { json, router, text } from '@hypx/http'
+import { json, router, text } from '@hypx/server'
 
 const app = router()
   .get('/', () => text('Hi'))
@@ -28,7 +28,7 @@ console.log(response.status)
 A handler with one parameter receives the `Request`. A handler with two parameters also receives a context with `params`, `req`, and `state`. For tests, `app.request('/path', init)` builds the `Request` against a dummy base URL and calls `fetch` for you. Use `onError()` to handle errors thrown by handlers and layers; schema validation failures still return their `Rejection` response directly.
 
 ```ts
-import { router, text } from '@hypx/http'
+import { router, text } from '@hypx/server'
 
 const app = router()
   .get('/users/:id', (req, ctx) => text(`${req.method} ${ctx.params.id}`))
@@ -42,7 +42,7 @@ console.log(await response.text())
 A path segment that starts with `:` captures one segment. A segment that starts with `*` captures the rest of the path. You can also write `{name}` and `{*name}`. Register each method directly on the router:
 
 ```ts
-import { router, text } from '@hypx/http'
+import { router, text } from '@hypx/server'
 
 const item = (_req: Request, ctx: { params: { id: string } }) => text(ctx.params.id)
 
@@ -62,7 +62,7 @@ Use `nest()` to mount a subrouter under a prefix. Use `merge()` to combine two r
 Bind application state with `withState()`. Type the state with `router<AppState>()`. Read it as `ctx.state` in a two-argument handler, or with `state<AppState>(req)` in a one-argument handler. Call `withState()` once, before or after registering handlers.
 
 ```ts
-import { json, router } from '@hypx/http'
+import { json, router } from '@hypx/server'
 
 interface AppState {
   prefix: string
@@ -90,7 +90,7 @@ console.log(missResponse.status)
 Call `layer()` with middleware that takes a `Request` and a `next` function. Call `next(request)` to continue to the handler. The middleware you add last runs first on the way in.
 
 ```ts
-import { router, text } from '@hypx/http'
+import { router, text } from '@hypx/server'
 
 const app = router()
   .get('/layered', () => text('done'))

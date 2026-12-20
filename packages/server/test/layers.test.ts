@@ -13,7 +13,7 @@ import { requestId, requestIdKey } from '../src/layers/request-id.js'
 import { secureHeaders } from '../src/layers/secure-headers.js'
 import { timeout } from '../src/layers/timeout.js'
 
-describe('@hypx/http preset layers', () => {
+describe('@hypx/server preset layers', () => {
   it('distinguishes router.layer() (global incl. fallback) from router.routeLayer() (matched routes only)', async () => {
     const app = router()
       .get('/ok', () => text('ok'))

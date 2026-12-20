@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { toBunServe } from '../src/bun.js'
 import { json, jsonBody, query, router, text } from '../src/index.js'
 
-describe('@hypx/http/bun adapter', () => {
+describe('@hypx/server/bun adapter', () => {
   it('compiles static and param routes for Bun.serve native routes table', async () => {
     const app = router()
       .get('/', () => text('Hi'))

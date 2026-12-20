@@ -46,7 +46,7 @@ export default defineConfig({
     },
     nav: [
       { link: '/signal/', text: 'Signal' },
-      { link: '/http/', text: 'HTTP' },
+      { link: '/server/', text: 'HTTP' },
     ],
     search: { provider: 'local' },
     sidebar: [
@@ -62,12 +62,12 @@ export default defineConfig({
       {
         collapsed: false,
         items: [
-          { link: '/http/', text: 'Overview' },
-          { link: '/http/extractors', text: 'Handlers & Request Data' },
-          { link: '/http/layers', text: 'Preset Layers' },
-          { link: '/http/responses', text: 'Responses' },
-          { link: '/http/adapters', text: 'Runtime Adapters' },
-          { link: '/http/benchmarks', text: 'Benchmarks' },
+          { link: '/server/', text: 'Overview' },
+          { link: '/server/extractors', text: 'Handlers & Request Data' },
+          { link: '/server/layers', text: 'Preset Layers' },
+          { link: '/server/responses', text: 'Responses' },
+          { link: '/server/adapters', text: 'Runtime Adapters' },
+          { link: '/server/benchmarks', text: 'Benchmarks' },
         ],
         text: 'HTTP',
       },

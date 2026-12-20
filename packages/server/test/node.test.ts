@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { json, jsonBody, query, router, text, textBody } from '../src/index.js'
 import { serve } from '../src/node.js'
 
-describe('@hypx/http/node adapter', () => {
+describe('@hypx/server/node adapter', () => {
   const servers: ReturnType<typeof serve>[] = []
 
   afterEach(async () => {

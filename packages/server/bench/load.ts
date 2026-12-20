@@ -109,7 +109,7 @@ const endpoints: EndpointDef[] = [
   },
 ]
 
-// --- @hypx/http -----------------------------------------------------------
+// --- @hypx/server -----------------------------------------------------------
 
 const hypxApp = router()
   .get('/', () => text('Hi'))
@@ -189,7 +189,7 @@ const spawnNodeServer = async (scriptPath: string, target?: string): Promise<Ser
 
 const frameworks: FrameworkDef[] = [
   {
-    name: '@hypx/http/bun',
+    name: '@hypx/server/bun',
     start: () => {
       const server = hypxServe(hypxApp, { port: 0 })
       assert.ok(server.port !== undefined, 'hypxServe did not bind a port')
@@ -200,7 +200,7 @@ const frameworks: FrameworkDef[] = [
     },
   },
   {
-    name: '@hypx/http (fetch)',
+    name: '@hypx/server (fetch)',
     start: () => serveFetch(hypxApp.fetch),
   },
   {
@@ -216,7 +216,7 @@ const frameworks: FrameworkDef[] = [
     start: () => serveFetch(h3App.fetch.bind(h3App)),
   },
   {
-    name: '@hypx/http/node',
+    name: '@hypx/server/node',
     start: async () => spawnNodeServer('bench/node-server.mjs', 'hypx'),
   },
   {

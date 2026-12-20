@@ -18,7 +18,7 @@ Hypersonic, lightweight TypeScript building blocks.
 | Package | Description | Size (gzip) |
 | --- | --- | ---: |
 | [`@hypx/signal`](docs/signal/index.md) | TC39 Signals polyfill built on alien-signals: fast and conformant | ~2.2 KB |
-| [`@hypx/http`](docs/http/index.md) | Composable Web Standards HTTP router with Bun and Node adapters | ~3.5 KB |
+| [`@hypx/server`](docs/http/index.md) | Composable Web Standards HTTP router with Bun and Node adapters | ~3.5 KB |
 
 ## License
 

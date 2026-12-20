@@ -9,7 +9,7 @@ Handlers can return a string or a `Response`. A string becomes a plain `Response
 - `redirect(location, code?)` returns a redirect response. The default code is `302`.
 
 ```ts
-import { html, json, redirect, router, status, text } from '@hypx/http'
+import { html, json, redirect, router, status, text } from '@hypx/server'
 
 const app = router()
   .get('/text', () => text('plain'))
@@ -28,7 +28,7 @@ console.log(response.headers.get('location'))
 Pass a `Response` as the handler when the route never changes. The router clones it on each request.
 
 ```ts
-import { router, text } from '@hypx/http'
+import { router, text } from '@hypx/server'
 
 const app = router()
   .get('/static', text('static-ok'))

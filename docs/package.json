@@ -9,7 +9,7 @@
     "preview": "vitepress preview"
   },
   "devDependencies": {
-    "@hypx/http": "workspace:*",
+    "@hypx/server": "workspace:*",
     "@hypx/signal": "workspace:*",
     "@nolebase/vitepress-plugin-git-changelog": "catalog:",
     "@nolebase/vitepress-plugin-highlight-targeted-heading": "catalog:",

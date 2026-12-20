@@ -21,20 +21,20 @@ Hypx references algorithms, designs, and benchmark workloads from the following 
 
 - Axum (https://github.com/tokio-rs/axum) & matchit (https://github.com/ibraheemdev/matchit)
   License: MIT / BSD-3-Clause
-  Used as design references for composable routers, typed state, layers, extractors, and compressed-prefix radix routing in `@hypx/http`.
+  Used as design references for composable routers, typed state, layers, extractors, and compressed-prefix radix routing in `@hypx/server`.
 
 - Hono (https://github.com/honojs/hono), @hono/node-server (https://github.com/honojs/node-server), Elysia (https://github.com/elysiajs/elysia), h3 (https://github.com/h3js/h3) & rou3 (https://github.com/h3js/rou3)
   License: MIT
-  Used as routing ergonomics, lazy Node `Response` proxy pattern, and performance benchmark references for `@hypx/http`.
+  Used as routing ergonomics, lazy Node `Response` proxy pattern, and performance benchmark references for `@hypx/server`.
 
 - bun-http-framework-benchmark (https://github.com/SaltyAom/bun-http-framework-benchmark) & uWebSockets.js (https://github.com/uNetworking/uWebSockets.js)
   License: MIT / Apache-2.0
-  Used as references for HTTP load benchmark workloads in `packages/http/bench`.
+  Used as references for HTTP load benchmark workloads in `packages/server/bench`.
 
 - null-prototype-object (https://github.com/kikobeats/null-prototype-object)
   License: MIT
-  Used as the design reference for fast-mode null-prototype object allocation (`NullProtoObj`) in `@hypx/http`.
+  Used as the design reference for fast-mode null-prototype object allocation (`NullProtoObj`) in `@hypx/server`.
 
 - cors-edge (https://github.com/sagarpreet-chadha/cors-edge)
   License: MIT
-  Bundled in `@hypx/http/cors` for Web Standards CORS handling.
+  Bundled in `@hypx/server/cors` for Web Standards CORS handling.

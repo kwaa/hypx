@@ -44,8 +44,8 @@ const elysia = () =>
 
 const main = async (): Promise<void> => {
   summary(() => {
-    bench('@hypx/http', hypx)
-    bench('@hypx/http (bun routes)', hypxBun)
+    bench('@hypx/server', hypx)
+    bench('@hypx/server (bun routes)', hypxBun)
     bench('hono', hono)
     bench('elysia', elysia)
   })

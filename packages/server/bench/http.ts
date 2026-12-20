@@ -78,7 +78,7 @@ const workloads: Workload[] = [
   },
 ]
 
-// --- @hypx/http -----------------------------------------------------------
+// --- @hypx/server -----------------------------------------------------------
 
 const hypxApp = router()
   .get('/', () => text('Hi'))
@@ -194,7 +194,7 @@ const frameworks: Framework[] = [
   {
     fetch: (request): Promise<Response> | Response => hypxApp.fetch(request),
     layeredFetch: (request): Promise<Response> | Response => hypxLayered.fetch(request),
-    name: '@hypx/http',
+    name: '@hypx/server',
   },
   {
     fetch: (request): Promise<Response> | Response => honoApp.fetch(request),
