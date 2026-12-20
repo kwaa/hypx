@@ -1,7 +1,7 @@
 {
   "name": "@hypx/server",
   "type": "module",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "description": "Composable Web Standards HTTP server framework with Bun and Node adapters.",
   "license": "MIT",
   "homepage": "https://hypx.writable.stream/server/",

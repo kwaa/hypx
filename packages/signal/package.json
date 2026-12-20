@@ -1,7 +1,7 @@
 {
   "name": "@hypx/signal",
   "type": "module",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "description": "A fast, conformant TC39 Signals polyfill built on alien-signals.",
   "license": "MIT",
   "homepage": "https://hypx.writable.stream/signal/",
