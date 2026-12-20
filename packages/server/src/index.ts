@@ -25,7 +25,6 @@ export {
   state,
   textBody,
   validate,
-  validateSync,
 } from './extractors.js'
 export type { IntoResponse, MaybePromise, SetCookieOptions } from './response.js'
 export { html, json, redirect, setCookie, status, text, withHeader } from './response.js'

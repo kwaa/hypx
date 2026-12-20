@@ -20,7 +20,6 @@ import {
   text,
   textBody,
   validate,
-  validateSync,
   withHeader,
 } from '../src/index.js'
 
@@ -648,22 +647,11 @@ describe('@hypx/http DX round-2 fixes', () => {
     expect(await outside.text()).toBe('Method Not Allowed')
   })
 
-  it('validateSync resolves synchronously and rejects async schemas', async () => {
+  it('validate() returns synchronously for sync schemas', async () => {
     const syncSchema: StandardSchemaV1<unknown, { n: number }> = {
       '~standard': {
         validate: value => ({
           value: value as { n: number },
-        }),
-        vendor: 'test',
-        version: 1,
-      },
-    }
-    const failingSchema: StandardSchemaV1<unknown, { n: number }> = {
-      '~standard': {
-        validate: () => ({
-          issues: [
-            { message: 'bad n' },
-          ],
         }),
         vendor: 'test',
         version: 1,
@@ -679,12 +667,9 @@ describe('@hypx/http DX round-2 fixes', () => {
       },
     }
 
-    const direct = validateSync(syncSchema, { n: 3 })
+    const direct = validate(syncSchema, { n: 3 })
     expect(direct).not.toBeInstanceOf(Promise)
     expect(direct).toEqual({ n: 3 })
-    expect(() => validateSync(failingSchema, { n: 3 })).toThrowError('Validation failed')
-    expect(() => validateSync(asyncSchema, { n: 3 })).toThrowError(TypeError)
-    // async validate() still works for the same schemas
     await expect(validate(asyncSchema, { n: 4 })).resolves.toEqual({ n: 4 })
   })
 
