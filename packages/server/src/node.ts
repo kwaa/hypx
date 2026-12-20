@@ -436,8 +436,8 @@ const LazyRequestCtor = Object.setPrototypeOf(
 
 const protoState = { initialized: false }
 
-export const toNodeHandler = (
-  app: Router<never>,
+export const toNodeHandler = <S>(
+  app: Router<S>,
   options?: Pick<NodeServeOptions, 'overrideGlobalResponse'>,
 ): NodeRequestListener => {
   if (!protoState.initialized) {
@@ -499,7 +499,7 @@ export const toNodeHandler = (
   }
 }
 
-export const serve = (app: Router<never>, options?: NodeServeOptions): Server => {
+export const serve = <S>(app: Router<S>, options?: NodeServeOptions): Server => {
   const server = createServer(toNodeHandler(app, options))
   server.listen(options?.port ?? 3000, options?.hostname)
   return server

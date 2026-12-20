@@ -34,7 +34,7 @@ const toBunPath = (routePath: string): string =>
  * Static and `:param` / `{param}` routes execute directly through Bun's native Zig router and `req.params`;
  * wildcards, `ALL` routes, and 404 fallbacks delegate to `app.fetch`.
  */
-export const toBunServe = (app: Router<never>): BunServeConfig => {
+export const toBunServe = <S>(app: Router<S>): BunServeConfig => {
   const routes: BunRoutesTable = new NullProtoObj<BunRoutesTable>()
   const compiled = app.compileRoutes()
   const pathCount = new Map<string, number>()
@@ -77,10 +77,15 @@ export const toBunServe = (app: Router<never>): BunServeConfig => {
   }
 }
 
-export const serve = (app: Router<never>, options?: BunServeOptions): BunServerLike => {
-  if (typeof Bun === 'undefined')
+interface BunServeImpl {
+  serve: (options: BunServeConfig & BunServeOptions) => BunServerLike
+}
+
+export const serve = <S>(app: Router<S>, options?: BunServeOptions): BunServerLike => {
+  const bun = (globalThis as { Bun?: BunServeImpl }).Bun
+  if (bun === undefined)
     throw new Error('@hypx/server/bun requires the Bun runtime')
-  return Bun.serve({
+  return bun.serve({
     ...options,
     ...toBunServe(app),
   })

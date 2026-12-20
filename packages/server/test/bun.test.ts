@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { toBunServe } from '../src/bun.js'
+import { serve, toBunServe } from '../src/bun.js'
 import { json, jsonBody, query, router, text } from '../src/index.js'
 
 describe('@hypx/server/bun adapter', () => {
@@ -38,5 +38,19 @@ describe('@hypx/server/bun adapter', () => {
     const staticOk = text('static-ok')
     const plainApp = router().get('/static', staticOk)
     expect(toBunServe(plainApp).routes['/static']).toBe(staticOk)
+  })
+})
+
+describe('@hypx/server/bun serve with bound state', () => {
+  it('accepts a state-bound router type', () => {
+    interface AppState {
+      prefix: string
+    }
+    const app = router<AppState>()
+      .get('/', (_req, ctx) => text(ctx.state.prefix))
+      .withState({ prefix: 'x' })
+
+    // Under Node there is no Bun runtime; the type-level acceptance is the point.
+    expect(() => serve(app)).toThrow('requires the Bun runtime')
   })
 })

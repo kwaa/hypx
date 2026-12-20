@@ -21,7 +21,7 @@ Access request data with these helpers:
 - `query(req)` returns every query parameter as a record. `query(req, 'key')` returns one value (the first occurrence), or `undefined` when the key is missing.
 - `jsonBody(req)` parses the JSON body. `jsonBody<T>(req)` types the result (an unchecked cast, no runtime check; prefer `jsonBody(req, schema)` for untrusted input). `jsonBody(req, schema)` validates the parsed value.
 - `textBody(req)` returns the body as a string.
-- `formBody(req)` parses a form body. `formBody<T>(req)` types the result. `formBody(req, schema)` validates the parsed value.
+- `formBody(req)` parses a form body. `formBody<T>(req)` types the result (an unchecked cast; prefer `formBody(req, schema)` for untrusted input). `formBody(req, schema)` validates the parsed value.
 - `cookie(req, 'name')` returns one cookie value from the `Cookie` header, percent-decoded, or `undefined` when missing. Pair it with `setCookie(response, name, value, options?)` from `@hypx/server` to write cookies (values are percent-encoded on write).
 - `state<S>(req)` returns the application state bound with `withState()`, for one-argument handlers. Two-argument handlers read `ctx.state` instead.
 - Headers are on the request itself: `req.headers.get('x-client')`.

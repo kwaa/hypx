@@ -36,3 +36,27 @@ const app = router()
 const response = await app.fetch(new Request('http://localhost/static'))
 console.log(await response.text())
 ```
+
+## Streaming
+
+Return a `Response` with a `ReadableStream` body to stream chunks as they are produced.
+
+```ts
+import { router } from '@hypx/server'
+
+const app = router()
+  .get('/stream', () => {
+    const encoder = new TextEncoder()
+    const stream = new ReadableStream<Uint8Array>({
+      start: (controller) => {
+        controller.enqueue(encoder.encode('one'))
+        controller.enqueue(encoder.encode('two'))
+        controller.enqueue(encoder.encode('three'))
+        controller.close()
+      },
+    })
+    return new Response(stream, {
+      headers: { 'content-type': 'text/plain' },
+    })
+  })
+```

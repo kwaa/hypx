@@ -19,9 +19,11 @@ const app = router()
 const response = await app.fetch(new Request('http://localhost/'))
 ```
 
+Serve it over HTTP with `serve(app, { port: 3000 })` from `@hypx/server/bun` (Bun) or `@hypx/server/node` (Node.js), or pass `app.fetch` to any fetch-based runtime.
+
 ## Documentation
 
-See the [`@hypx/server` guide](../../docs/http/index.md) for routing, request data and validation, composition, response helpers, the Bun and Node adapters, and benchmarks.
+See the [`@hypx/server` guide](../../docs/server/index.md) for routing, request data and validation, composition, response helpers, the Bun and Node adapters, and benchmarks.
 
 ## License
 
