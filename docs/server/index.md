@@ -12,7 +12,7 @@ Validation accepts any Standard Schema v1 library (such as Zod, Valibot, or ArkT
 
 ## Create a router
 
-Create a router with `router()`. Add a route with a method helper such as `get()` or `post()`. The handler can return a string, a `Response`, or a response helper such as `text()` or `json()`. See [Responses](/server/responses) for the helpers.
+Create a router with `router()`. Add a route with `get()` or `post()`. The handler can return a string, a `Response`, or a response helper such as `text()` or `json()`. See [Responses](/server/responses) for the helpers.
 
 ```ts
 import { json, router, text } from '@hypx/server'
@@ -39,7 +39,7 @@ console.log(await response.text())
 
 ## Route paths
 
-A path segment that starts with `:` captures one segment. A segment that starts with `*` captures the rest of the path. You can also write `{name}` and `{*name}`. Register each method directly on the router:
+A path segment that starts with `:` captures one segment. A segment that starts with `*` captures the rest of the path. You can also write `{name}` and `{*name}`. Captured values are percent-decoded (`%20` becomes a space, `%2F` becomes `/`); malformed escapes are left as-is, and `+` stays a literal plus in paths. Register each method directly on the router:
 
 ```ts
 import { router, text } from '@hypx/server'

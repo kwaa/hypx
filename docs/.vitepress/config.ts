@@ -46,7 +46,7 @@ export default defineConfig({
     },
     nav: [
       { link: '/signal/', text: 'Signal' },
-      { link: '/server/', text: 'HTTP' },
+      { link: '/server/', text: 'Server' },
     ],
     search: { provider: 'local' },
     sidebar: [
@@ -69,7 +69,7 @@ export default defineConfig({
           { link: '/server/adapters', text: 'Runtime Adapters' },
           { link: '/server/benchmarks', text: 'Benchmarks' },
         ],
-        text: 'HTTP',
+        text: 'Server',
       },
     ],
     socialLinks: [

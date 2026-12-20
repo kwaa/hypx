@@ -8,7 +8,7 @@ Hypersonic, lightweight TypeScript building blocks.
 
 </div>
 
-- **Tiny**: every package is a few kilobytes gzipped with zero runtime dependencies.
+- **Tiny**: every package is a few kilobytes gzipped.
 - **Fast**: tuned for V8 and JavaScriptCore hot paths without framework overhead.
 - **Web Standards**: pure ESM, ESNext, and standard `Request` / `Response` APIs.
 - **Type-safe**: end-to-end TypeScript inference out of the box.
@@ -18,7 +18,7 @@ Hypersonic, lightweight TypeScript building blocks.
 | Package | Description | Size (gzip) |
 | --- | --- | ---: |
 | [`@hypx/signal`](docs/signal/index.md) | TC39 Signals polyfill built on alien-signals: fast and conformant | ~2.2 KB |
-| [`@hypx/server`](docs/server/index.md) | Composable Web Standards HTTP server with Bun and Node adapters | ~3.5 KB |
+| [`@hypx/server`](docs/server/index.md) | Composable Web Standards HTTP server with Bun and Node adapters | ~4.2 KB |
 
 ## License
 

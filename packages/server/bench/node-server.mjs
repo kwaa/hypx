@@ -9,7 +9,7 @@ import { getQuery, getRouterParams, H3, readBody, setHeader, toNodeHandler } fro
 import { Hono } from 'hono'
 
 // eslint-disable-next-line antfu/no-import-dist -- Benchmark measures built output
-import { handler, json, jsonBody, path, query, router, text } from '../dist/index.js'
+import { json, jsonBody, query, router, text } from '../dist/index.js'
 // eslint-disable-next-line antfu/no-import-dist -- Benchmark measures built output
 import { serve as hypxServe } from '../dist/node.js'
 
@@ -26,21 +26,10 @@ const printListeningPort = (server) => {
 if (target === 'hypx') {
   const hypxApp = router()
     .get('/', () => text('Hi'))
-    .get('/id/:id', handler(
-      [
-        path(),
-        query('name'),
-      ],
-      ([p, name]) => text(`${p.id} ${name ?? ''}`, {
-        headers: { 'x-powered-by': 'benchmark' },
-      }),
-    ))
-    .post('/json', handler(
-      [
-        jsonBody(),
-      ],
-      ([body]) => json(body),
-    ))
+    .get('/id/:id', (_req, ctx) => text(`${ctx.params.id} ${query(_req, 'name') ?? ''}`, {
+      headers: { 'x-powered-by': 'benchmark' },
+    }))
+    .post('/json', async req => json(await jsonBody(req)))
 
   printListeningPort(hypxServe(hypxApp, { hostname: '127.0.0.1', port: 0 }))
 }
