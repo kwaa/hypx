@@ -55,7 +55,9 @@ export const json = (data: unknown, init?: ResponseInit): Response =>
   new Response(JSON.stringify(data), withContentType(JSON_CT, JSON_INIT, init))
 
 export const text = (body: string, init?: ResponseInit): Response =>
-  new Response(body, withContentType(TEXT_CT, TEXT_INIT, init))
+  init === undefined
+    ? new Response(body)
+    : new Response(body, withContentType(TEXT_CT, TEXT_INIT, init))
 
 export const html = (body: string, init?: ResponseInit): Response =>
   new Response(body, withContentType(HTML_CT, HTML_INIT, init))
