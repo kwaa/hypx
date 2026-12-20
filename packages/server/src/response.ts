@@ -6,9 +6,9 @@ export type IntoResponse
     | FormData
     | null
     | number
+    | object
     | ReadableStream<Uint8Array>
     | readonly unknown[]
-    | Record<string, unknown>
     | Response
     | string
     | undefined

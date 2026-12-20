@@ -1,4 +1,4 @@
-import type { Next, StandardSchemaV1 } from '../src/index.js'
+import type { IntoResponse, Next, StandardSchemaV1 } from '../src/index.js'
 
 import { describe, expect, it } from 'vitest'
 
@@ -688,5 +688,25 @@ describe('@hypx/http DX round-2 fixes', () => {
     expect(header).toContain('Domain=example.com')
     expect(header).toContain('Expires=Wed, 02 Jan 2030 03:04:05 GMT')
     expect(header).toContain('HttpOnly')
+  })
+})
+
+describe('intoResponse accepts interface-typed payloads', () => {
+  it('returns an interface instance directly from a handler', async () => {
+    interface Task {
+      done: boolean
+      id: string
+      title: string
+    }
+
+    const app = router()
+      .get('/task', (): IntoResponse => {
+        const task: Task = { done: false, id: '1', title: 'seed' }
+        return task
+      })
+
+    const res = await app.fetch(new Request('http://localhost/task'))
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ done: false, id: '1', title: 'seed' })
   })
 })
