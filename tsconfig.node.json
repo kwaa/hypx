@@ -1,0 +1,11 @@
+{
+  "extends": "@moeru/tsconfig/node.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.node.tsbuildinfo"
+  },
+  "include": [
+    "docs/.vitepress/config.ts",
+    "**/*.config.ts",
+    "**/scripts/*.ts"
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "name": "@hypx/docs",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build": "vitepress build",
+    "dev": "vitepress dev",
+    "preview": "vitepress preview"
+  },
+  "devDependencies": {
+    "@nolebase/vitepress-plugin-git-changelog": "catalog:",
+    "@nolebase/vitepress-plugin-highlight-targeted-heading": "catalog:",
+    "@nolebase/vitepress-plugin-inline-link-preview": "catalog:",
+    "@nolebase/vitepress-plugin-meta": "catalog:",
+    "@shikijs/vitepress-twoslash": "catalog:",
+    "@types/node": "catalog:",
+    "vitepress": "catalog:",
+    "vue": "catalog:"
+  }
+}

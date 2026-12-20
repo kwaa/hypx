@@ -1,0 +1,112 @@
+{
+  "skills": {
+    "agent-browser": {
+      "commit": "bd5d91b1a0c56ea784a2198fb2e55b228d1c2559",
+      "computedHash": "a0dfac7503f69bcf529b2660fc79964064c4f179eb65695904ddc45fc0d99d20",
+      "skillPath": "skills/agent-browser/SKILL.md",
+      "source": "vercel-labs/agent-browser",
+      "sourceType": "github",
+      "via": "@kwaa/skills"
+    },
+    "design": {
+      "computedHash": "43c911442fa04d0158d11ff4c6944a75296e0a0d094ebe8ad09e0383639afae9",
+      "skillPath": "skills/design/SKILL.md",
+      "source": "@kwaa/skills",
+      "sourceType": "node_modules",
+      "version": "0.2.1"
+    },
+    "formal": {
+      "computedHash": "0e774d27273cfbc24b1431e1bddf3e1d9eb1f582a43b947bbe1d4c1ec5806ce1",
+      "skillPath": "skills/formal/SKILL.md",
+      "source": "@kwaa/skills",
+      "sourceType": "node_modules",
+      "version": "0.2.1"
+    },
+    "frontend-design": {
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "computedHash": "83485963700bcf11d5bf78118facb301676b69d918fee2e45a95e7f1a2840f6c",
+      "skillPath": "skills/frontend-design/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github",
+      "via": "@kwaa/skills"
+    },
+    "kwaa-create-pr": {
+      "computedHash": "18d52d68f002093411550e451983d0006e0a193c2f42bcbf3dee04814306cbc0",
+      "skillPath": "skills/kwaa-create-pr/SKILL.md",
+      "source": "@kwaa/skills",
+      "sourceType": "node_modules",
+      "version": "0.2.1"
+    },
+    "kwaa-loop": {
+      "computedHash": "5bfff8ef0761283a57ce69c78f3febe051d6ef6fc61b9e05493c8d05729459ee",
+      "skillPath": "skills/kwaa-loop/SKILL.md",
+      "source": "@kwaa/skills",
+      "sourceType": "node_modules",
+      "version": "0.2.1"
+    },
+    "kwaa-orchestrate": {
+      "computedHash": "3b677751e3a272ae04edb95cbe3c20d34b9982cbd77de73ee02ec11c17e21bcc",
+      "skillPath": "skills/kwaa-orchestrate/SKILL.md",
+      "source": "@kwaa/skills",
+      "sourceType": "node_modules",
+      "version": "0.2.1"
+    },
+    "kwaa-rust": {
+      "computedHash": "aae715c91d4015a9efb0ab867719125c3d0a0d6198d2be3d728313305869262f",
+      "skillPath": "skills/kwaa-rust/SKILL.md",
+      "source": "@kwaa/skills",
+      "sourceType": "node_modules",
+      "version": "0.2.1"
+    },
+    "kwaa-tickets": {
+      "computedHash": "f1991d5aa1c49001a0588e512919745a6bafa495724af69c760df063171d8d48",
+      "skillPath": "skills/kwaa-tickets/SKILL.md",
+      "source": "@kwaa/skills",
+      "sourceType": "node_modules",
+      "version": "0.2.1"
+    },
+    "kwaa-typescript": {
+      "computedHash": "3e8ca8e88829615d725d2afb3b3011387a9712c57bb6d03f67af7d3ae91cbc29",
+      "skillPath": "skills/kwaa-typescript/SKILL.md",
+      "source": "@kwaa/skills",
+      "sourceType": "node_modules",
+      "version": "0.2.1"
+    },
+    "kwaa-verify": {
+      "computedHash": "176a370e399d33f5063e6e8ca2a5cc7cd3ea05af369f2ff93820e04966a6b064",
+      "skillPath": "skills/kwaa-verify/SKILL.md",
+      "source": "@kwaa/skills",
+      "sourceType": "node_modules",
+      "version": "0.2.1"
+    },
+    "research": {
+      "computedHash": "f458bcb9fd0e11dced0cb517358d3cd9d9cfdd3308f62ba8b02914aef09b7963",
+      "skillPath": "skills/research/SKILL.md",
+      "source": "@kwaa/skills",
+      "sourceType": "node_modules",
+      "version": "0.2.1"
+    },
+    "testing": {
+      "computedHash": "c28b32eda6845efaae828431a08c9a51b655fd2b16db7461a510dd1ac2135d97",
+      "skillPath": "skills/testing/SKILL.md",
+      "source": "@kwaa/skills",
+      "sourceType": "node_modules",
+      "version": "0.2.1"
+    },
+    "tsdown": {
+      "computedHash": "29c987891882231833eaf9a44804d09647f5087e529bdf3cfce6d0f14a39c09c",
+      "skillPath": "skills/tsdown/SKILL.md",
+      "source": "tsdown",
+      "sourceType": "node_modules",
+      "version": "0.23.11"
+    },
+    "writing": {
+      "computedHash": "a6aa83cc6a12020185f1f393d99ed42904d14e9ba444cf5ccd4c8e5f59098797",
+      "skillPath": "skills/writing/SKILL.md",
+      "source": "@kwaa/skills",
+      "sourceType": "node_modules",
+      "version": "0.2.1"
+    }
+  },
+  "version": 2
+}

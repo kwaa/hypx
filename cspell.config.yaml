@@ -1,0 +1,25 @@
+version: "0.2"
+ignorePaths: []
+dictionaryDefinitions: []
+dictionaries: []
+words:
+  - bumpp
+  - changelogithub
+  - eslintcache
+  - hypx
+  - importantimport
+  - kwaa
+  - llms
+  - masknet
+  - moeru
+  - nolebase
+  - oxlint
+  - tsdown
+  - sonarjs
+  - tsrs
+  - twoslash
+  - vitepress
+  - vitest
+  - xsai
+ignoreWords: []
+import: []

@@ -1,0 +1,36 @@
+{
+  "name": "@hypx/workspace",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@12.3.4",
+  "scripts": {
+    "build": "pnpm -r build",
+    "bump": "bumpp",
+    "dev": "pnpm -rF @hypx/docs dev",
+    "lint": "moeru-lint --flag unstable_native_nodejs_ts_config",
+    "prepare": "skills sync -y -a claude-code",
+    "test": "pnpm -r test",
+    "typecheck": "tsrs -p tsconfig.node.json"
+  },
+  "devDependencies": {
+    "@antfu/eslint-config": "catalog:",
+    "@kwaa/skills": "catalog:",
+    "@moeru/eslint-config": "catalog:",
+    "@moeru/tsconfig": "catalog:",
+    "@types/node": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
+    "@vitest/ui": "catalog:",
+    "bumpp": "catalog:",
+    "eslint": "catalog:",
+    "eslint-plugin-oxlint": "catalog:",
+    "eslint-plugin-slop": "catalog:",
+    "oxlint": "catalog:",
+    "skills": "catalog:",
+    "tsdown": "catalog:",
+    "tsrs": "catalog:",
+    "tsx": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

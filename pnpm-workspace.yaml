@@ -1,0 +1,49 @@
+minimumReleaseAgeExcludePrune: true
+minimumReleaseAgeExclude:
+  - eslint-plugin-jsdoc@65.8.8
+  - '@kwaa/skills@0.2.1'
+  - '@moeru/eslint-config@0.1.0-beta.21'
+  - '@moeru/std@0.1.0-beta.21'
+  - '@moeru/tsconfig@0.1.0-beta.21'
+  - tinyexec@1.6.0
+
+trustPolicy: no-downgrade
+trustPolicyExclude:
+  - chokidar@4.0.3
+
+shellEmulator: true
+
+packages:
+  - docs
+  - packages/*
+
+allowBuilds:
+  esbuild: true
+  sharp: false
+
+catalog:
+  '@antfu/eslint-config': ^10.0.0
+  '@kwaa/skills': ^0.2.1
+  '@moeru/eslint-config': ^0.1.0-beta.21
+  '@moeru/tsconfig': ^0.1.0-beta.21
+  '@nolebase/vitepress-plugin-git-changelog': ^2.21.1
+  '@nolebase/vitepress-plugin-highlight-targeted-heading': ^2.21.1
+  '@nolebase/vitepress-plugin-inline-link-preview': ^2.21.1
+  '@nolebase/vitepress-plugin-meta': ^2.21.1
+  '@shikijs/vitepress-twoslash': ^4.6.1
+  '@types/node': ^26.6.12
+  '@vitest/coverage-v8': ^5.1.2
+  '@vitest/ui': ^5.1.2
+  bumpp: ^12.3.0
+  eslint: ^10.17.0
+  eslint-plugin-oxlint: ^1.98.0
+  eslint-plugin-slop: ^0.1.3
+  oxlint: ^1.98.0
+  skills: ^1.11.0
+  tsdown: ^0.23.0
+  tsrs: ^7.1.0
+  tsx: ^4.23.16
+  typescript: ^6.0.3
+  vitepress: ^2.0.0-alpha.21
+  vitest: ^5.1.2
+  vue: ^3.5.48
