@@ -74,6 +74,8 @@
   "scripts": {
     "bench": "tsx bench/http.ts",
     "bench:bun": "bun bench/http.ts",
+    "bench:coldstart": "tsx bench/coldstart.ts bun",
+    "bench:init": "tsx bench/init.ts",
     "bench:load": "bun bench/load.ts",
     "build": "tsdown",
     "test": "vitest run"
