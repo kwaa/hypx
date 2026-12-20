@@ -111,20 +111,31 @@ interface RequestContext {
   state: unknown
 }
 
-const requestContexts = new WeakMap<Request, RequestContext>()
+// Attached to the Request itself (like EXT_SLOT) so the context survives
+// across separately bundled entries/chunks; the WeakMap is only a fallback
+// for non-extensible request objects.
+const CTX_SLOT = Symbol.for('hypx.server.requestContext')
+type RequestWithContext = Request & { [CTX_SLOT]?: RequestContext }
+const fallbackContexts = new WeakMap<Request, RequestContext>()
 
 export const registerRequestContext = (request: Request, params: Record<string, string>, state: unknown): void => {
-  requestContexts.set(request, { params, state })
+  const context: RequestContext = { params, state }
+  try {
+    ;(request as RequestWithContext)[CTX_SLOT] = context
+  }
+  catch {
+    fallbackContexts.set(request, context)
+  }
 }
 
 export const getRequestContext = (request: Request): RequestContext | undefined =>
-  requestContexts.get(request)
+  (request as RequestWithContext)[CTX_SLOT] ?? fallbackContexts.get(request)
 
 export const param = (request: Request, name: string): string | undefined =>
-  requestContexts.get(request)?.params[name]
+  getRequestContext(request)?.params[name]
 
 export const state = <S>(request: Request): S =>
-  requestContexts.get(request)?.state as S
+  getRequestContext(request)?.state as S
 
 export interface QueryReader {
   (req: Request): Record<string, string>

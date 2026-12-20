@@ -2,7 +2,7 @@ import type { LogEntry } from '../src/layers/logger.js'
 
 import { describe, expect, it } from 'vitest'
 
-import { createExtension, getExtension, json, jsonBody, router, text } from '../src/index.js'
+import { createExtension, getExtension, json, jsonBody, param, router, state, text } from '../src/index.js'
 import { authTokenKey, authUserKey, basicAuth, bearerAuth } from '../src/layers/auth.js'
 import { bodyLimit } from '../src/layers/body-limit.js'
 import { compress } from '../src/layers/compress.js'
@@ -296,5 +296,25 @@ describe('auth error shape', () => {
     expect(res.headers.get('www-authenticate')).toBe('Bearer realm="api"')
     expect(res.headers.get('content-type')).toContain('application/json')
     expect(await res.json()).toEqual({ error: 'Unauthorized' })
+  })
+})
+
+describe('request context propagation through bodyLimit', () => {
+  it('state() and param() survive bodyLimit request replacement', async () => {
+    const app = router<{ prefix: string }>()
+      .post('/x/:id', async req => json({
+        id: param(req, 'id'),
+        prefix: state<{ prefix: string }>(req).prefix,
+      }))
+      .layer(bodyLimit({ maxSize: 1024 }))
+      .withState({ prefix: 'sku' })
+
+    const res = await app.fetch(new Request('http://localhost/x/7', {
+      body: '{"a":1}',
+      headers: { 'content-type': 'application/json' },
+      method: 'POST',
+    }))
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ id: '7', prefix: 'sku' })
   })
 })

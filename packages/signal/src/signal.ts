@@ -438,6 +438,26 @@ const isState = (value: unknown): value is State<unknown> => value instanceof St
 
 const isComputed = (value: unknown): value is Computed<unknown> => value instanceof Computed
 
+/* eslint-disable ts/no-namespace, ts/no-redeclare -- type-only namespace merging with the Signal value, mirroring the official polyfill; emits no runtime code */
+export namespace Signal {
+  export interface Computed<T> {
+    get: () => T
+  }
+
+  export interface State<T> {
+    get: () => T
+    set: (value: T) => void
+  }
+
+  export namespace subtle {
+    export interface Watcher {
+      getPending: () => Computed<unknown>[]
+      unwatch: (...signals: AnySignal[]) => void
+      watch: (...signals: AnySignal[]) => void
+    }
+  }
+}
+
 export const Signal = {
   Computed,
   isComputed,
@@ -455,3 +475,4 @@ export const Signal = {
     Watcher,
   },
 } as const
+/* eslint-enable ts/no-namespace, ts/no-redeclare */
