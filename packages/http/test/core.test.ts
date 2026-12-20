@@ -1,4 +1,4 @@
-import type { StandardSchemaV1 } from '../src/index.js'
+import type { Next, StandardSchemaV1 } from '../src/index.js'
 
 import { describe, expect, it } from 'vitest'
 
@@ -250,5 +250,256 @@ describe('@hypx/http core', () => {
 
     const res2 = await app.fetch(new Request('http://localhost/static'))
     expect(await res2.text()).toBe('static-ok')
+  })
+})
+
+describe('@hypx/http error handling and routing semantics', () => {
+  it('routes thrown errors to onError for sync and async handlers', async () => {
+    const app = router()
+      .get('/sync', () => {
+        throw new Error('sync-boom')
+      })
+      .get('/async', async () => {
+        throw new Error('async-boom')
+      })
+      .get('/ok', () => text('ok'))
+      .onError((err) => {
+        const message = err instanceof Error
+          ? err.message
+          : 'unknown'
+        return json({ caught: message }, { status: 500 })
+      })
+
+    const r1 = await app.fetch(new Request('http://localhost/sync'))
+    expect(r1.status).toBe(500)
+    expect(await r1.json()).toEqual({ caught: 'sync-boom' })
+
+    const r2 = await app.fetch(new Request('http://localhost/async'))
+    expect(r2.status).toBe(500)
+    expect(await r2.json()).toEqual({ caught: 'async-boom' })
+
+    const r3 = await app.fetch(new Request('http://localhost/ok'))
+    expect(r3.status).toBe(200)
+  })
+
+  it('does not route schema Rejections through onError', async () => {
+    // jsonBody with a schema that reports issues yields a 422 Rejection before onError
+    const issueSchema: StandardSchemaV1<unknown, { name: string }> = {
+      '~standard': {
+        validate: () => ({
+          issues: [
+            {
+              message: 'name required',
+              path: ['name'],
+            },
+          ],
+        }),
+        vendor: 'test',
+        version: 1,
+      },
+    }
+    const app = router()
+      .post('/users', handler([
+        jsonBody(issueSchema),
+      ], ([body]) => json(body)))
+      .onError(() => json({ caught: true }, { status: 500 }))
+
+    const res = await app.fetch(new Request('http://localhost/users', {
+      body: '{"name":1}',
+      headers: { 'content-type': 'application/json' },
+      method: 'POST',
+    }))
+    expect(res.status).toBe(422)
+    const body = await res.json() as { error: string, issues: unknown[] }
+    expect(body.error).toBe('Invalid JSON body')
+    expect(body.issues).toHaveLength(1)
+  })
+
+  it('returns 405 with Allow for method mismatch unless a fallback is set', async () => {
+    const app = router()
+      .get('/todos/:id', (_req, ctx) => text(`todo:${ctx.params.id}`))
+      .post('/todos', () => text('created'))
+
+    const r1 = await app.fetch(new Request('http://localhost/todos/42', { method: 'POST' }))
+    expect(r1.status).toBe(405)
+    expect(r1.headers.get('allow')).toContain('GET')
+    expect(r1.headers.get('allow')).toContain('HEAD')
+
+    const r2 = await app.fetch(new Request('http://localhost/todos', { method: 'GET' }))
+    expect(r2.status).toBe(405)
+    expect(r2.headers.get('allow')).toContain('POST')
+
+    const withFallback = router()
+      .get('/only-get', () => text('g'))
+      .fallback(() => text('custom-fallback', { status: 404 }))
+    const r3 = await withFallback.fetch(new Request('http://localhost/only-get', { method: 'POST' }))
+    expect(r3.status).toBe(404)
+    expect(await r3.text()).toBe('custom-fallback')
+  })
+
+  it('answers HEAD from GET routes with an empty body', async () => {
+    const app = router()
+      .get('/thing', () => text('body-content', {
+        headers: { 'x-custom': 'yes' },
+      }))
+      .get('/users/:id', (_req, ctx) => json({ id: ctx.params.id }))
+      .head('/explicit', () => text('explicit-head'))
+
+    const r1 = await app.fetch(new Request('http://localhost/thing', { method: 'HEAD' }))
+    expect(r1.status).toBe(200)
+    expect(r1.headers.get('x-custom')).toBe('yes')
+    expect(await r1.text()).toBe('')
+
+    const r2 = await app.fetch(new Request('http://localhost/users/7', { method: 'HEAD' }))
+    expect(r2.status).toBe(200)
+    expect(await r2.text()).toBe('')
+
+    const r3 = await app.fetch(new Request('http://localhost/explicit', { method: 'HEAD' }))
+    expect(r3.status).toBe(200)
+  })
+
+  it('applies layer() regardless of registration order, routeLayer() only to prior routes', async () => {
+    const tag = (name: string) => async (request: Request, next: Next) => {
+      const res = await next(request)
+      const headers = new Headers(res.headers)
+      headers.set(`x-${name}`, '1')
+      return new Response(res.body, { headers, status: res.status })
+    }
+
+    const app = router()
+      .layer(tag('global'))
+      .get('/a', () => text('a'))
+      .routeLayer(tag('routed'))
+      .get('/b', () => text('b'))
+
+    const ra = await app.fetch(new Request('http://localhost/a'))
+    expect(ra.headers.get('x-global')).toBe('1')
+    expect(ra.headers.get('x-routed')).toBe('1')
+
+    const rb = await app.fetch(new Request('http://localhost/b'))
+    expect(rb.headers.get('x-global')).toBe('1')
+    expect(rb.headers.get('x-routed')).toBeNull()
+
+    const r404 = await app.fetch(new Request('http://localhost/nope'))
+    expect(r404.headers.get('x-global')).toBe('1')
+    expect(r404.headers.get('x-routed')).toBeNull()
+  })
+
+  it('merge and nest preserve sub layers, fallback, and onError', async () => {
+    const tagSub = async (request: Request, next: Next) => {
+      const res = await next(request)
+      const headers = new Headers(res.headers)
+      headers.set('x-sub', '1')
+      return new Response(res.body, { headers, status: res.status })
+    }
+    const sub = router()
+      .get('/s', () => text('s'))
+      .get('/boom', () => {
+        throw new Error('sub-boom')
+      })
+      .layer(tagSub)
+      .fallback(() => text('sub-fallback', { status: 404 }))
+      .onError(() => json({ caught: 'sub' }, { status: 500 }))
+
+    const merged = router()
+      .get('/open', () => text('open'))
+      .merge(sub)
+
+    const rm = await merged.fetch(new Request('http://localhost/s'))
+    expect(rm.headers.get('x-sub')).toBe('1')
+
+    const rMergeFallback = await merged.fetch(new Request('http://localhost/unknown'))
+    expect(await rMergeFallback.text()).toBe('sub-fallback')
+
+    const rMergeError = await merged.fetch(new Request('http://localhost/boom'))
+    expect(rMergeError.status).toBe(500)
+    expect(await rMergeError.json()).toEqual({ caught: 'sub' })
+
+    const nested = router().nest('/api', sub)
+    const rn = await nested.fetch(new Request('http://localhost/api/s'))
+    expect(rn.headers.get('x-sub')).toBe('1')
+    expect(await rn.text()).toBe('s')
+
+    const rNestFallback = await nested.fetch(new Request('http://localhost/api/unknown'))
+    expect(await rNestFallback.text()).toBe('sub-fallback')
+
+    const rOutside = await nested.fetch(new Request('http://localhost/outside'))
+    expect(rOutside.status).toBe(404)
+    expect(await rOutside.text()).toBe('Not Found')
+  })
+
+  it('supports single-key path() and reports unknown path params', async () => {
+    const app = router()
+      .get('/users/:id', handler([
+        path('id'),
+      ], ([id]) => text(`user:${id}`)))
+
+    const ok = await app.fetch(new Request('http://localhost/users/42'))
+    expect(await ok.text()).toBe('user:42')
+
+    let caught = ''
+    const bad = router()
+      .get('/users/:id', handler([
+        path('idd'),
+      ], ([id]) => text(`user:${id}`)))
+      .onError((err) => {
+        caught = err instanceof Error
+          ? err.message
+          : String(err)
+        return text('handled', { status: 500 })
+      })
+
+    const res = await bad.fetch(new Request('http://localhost/users/42'))
+    expect(res.status).toBe(500)
+    expect(caught).toContain('Unknown path param "idd"')
+    expect(caught).toContain('id')
+  })
+
+  it('decodes percent-encoded path params', async () => {
+    const app = router()
+      .get('/users/:id', (_req, ctx) => text(ctx.params.id))
+      .get('/files/{*rest}', (_req, ctx) => text(ctx.params.rest))
+
+    expect(await (await app.fetch(new Request('http://localhost/users/a%20b'))).text()).toBe('a b')
+    expect(await (await app.fetch(new Request('http://localhost/users/a%2Fb'))).text()).toBe('a/b')
+    expect(await (await app.fetch(new Request('http://localhost/users/a+b'))).text()).toBe('a+b')
+    expect(await (await app.fetch(new Request('http://localhost/users/%ZZ'))).text()).toBe('%ZZ')
+    expect(await (await app.fetch(new Request('http://localhost/files/x%20y/z'))).text()).toBe('x y/z')
+  })
+
+  it('hardens handler return values', async () => {
+    const app = router()
+      .get('/obj', (() => ({ hello: 1 })) as never)
+      .get('/undef', (() => undefined) as never)
+      .get('/bin', (() => new Uint8Array([104, 105])) as never)
+
+    const r1 = await app.fetch(new Request('http://localhost/obj'))
+    expect(r1.status).toBe(200)
+    expect(r1.headers.get('content-type')).toContain('application/json')
+    expect(await r1.json()).toEqual({ hello: 1 })
+
+    const r2 = await app.fetch(new Request('http://localhost/undef'))
+    expect(r2.status).toBe(200)
+    expect(await r2.text()).toBe('')
+
+    const r3 = await app.fetch(new Request('http://localhost/bin'))
+    expect(r3.status).toBe(200)
+    expect(await r3.text()).toBe('hi')
+  })
+
+  it('rejects double body reads with a 400 Rejection', async () => {
+    const app = router()
+      .post('/b', handler([
+        jsonBody(),
+        textBody(),
+      ], ([body]) => json({ body })))
+
+    const res = await app.fetch(new Request('http://localhost/b', {
+      body: '{"a":1}',
+      headers: { 'content-type': 'application/json' },
+      method: 'POST',
+    }))
+    expect(res.status).toBe(400)
+    expect(await res.json()).toEqual({ error: 'Request body already read' })
   })
 })

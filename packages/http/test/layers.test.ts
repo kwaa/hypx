@@ -2,7 +2,7 @@ import type { LogEntry } from '../src/layers/logger.js'
 
 import { describe, expect, it } from 'vitest'
 
-import { extension, handler, json, router, text } from '../src/index.js'
+import { createExtension, extension, handler, json, jsonBody, router, text } from '../src/index.js'
 import { authTokenKey, authUserKey, basicAuth, bearerAuth } from '../src/layers/auth.js'
 import { bodyLimit } from '../src/layers/body-limit.js'
 import { compress } from '../src/layers/compress.js'
@@ -208,5 +208,89 @@ describe('@hypx/http preset layers', () => {
     }))
     expect(second.status).toBe(304)
     expect(await second.text()).toBe('')
+  })
+})
+
+describe('preset layer interaction fixes', () => {
+  it('preserves auth extensions across bodyLimit in either layer order', async () => {
+    const makeApp = (flip: boolean) => {
+      const withAuth = router()
+        .post('/x', handler([
+          extension(authTokenKey),
+          jsonBody(),
+        ], ([tok, body]) => json({ body, tok: tok ?? null })))
+      const authed = withAuth.layer(bearerAuth({ token: 'secret' }))
+      return flip
+        ? authed.layer(bodyLimit({ maxSize: 1024 }))
+        : router()
+            .post('/x', handler([
+              extension(authTokenKey),
+              jsonBody(),
+            ], ([tok, body]) => json({ body, tok: tok ?? null })))
+            .layer(bodyLimit({ maxSize: 1024 }))
+            .layer(bearerAuth({ token: 'secret' }))
+    }
+
+    for (const flip of [false, true]) {
+      const app = makeApp(flip)
+      const res = await app.fetch(new Request('http://localhost/x', {
+        body: '{"a":1}',
+        headers: { 'authorization': 'Bearer secret', 'content-type': 'application/json' },
+        method: 'POST',
+      }))
+      expect(res.status).toBe(200)
+      expect(await res.json()).toEqual({
+        body: { a: 1 },
+        tok: 'secret',
+      })
+    }
+  })
+
+  it('stores the verified user object under a custom extension key', async () => {
+    interface User {
+      id: number
+      role: string
+    }
+    const userKey = createExtension<User>('test.user')
+    const app = router()
+      .get('/me', handler([
+        extension(userKey),
+      ], ([user]) => json({ user: user ?? null })))
+      .layer(bearerAuth<User>({
+        extensionKey: userKey,
+        verify: token => token === 'good'
+          ? { id: 7, role: 'admin' }
+          : false,
+      }))
+
+    const ok = await app.fetch(new Request('http://localhost/me', {
+      headers: { authorization: 'Bearer good' },
+    }))
+    expect(ok.status).toBe(200)
+    expect(await ok.json()).toEqual({
+      user: { id: 7, role: 'admin' },
+    })
+
+    const denied = await app.fetch(new Request('http://localhost/me', {
+      headers: { authorization: 'Bearer bad' },
+    }))
+    expect(denied.status).toBe(401)
+  })
+
+  it('timeout returns 504 and swallows late handler rejections', async () => {
+    const app = router()
+      .get('/slow', async () => {
+        // eslint-disable-next-line @masknet/prefer-timer-id -- test delay, nothing to clean up
+        await new Promise(resolve => setTimeout(resolve, 60))
+        throw new Error('late-boom')
+      })
+      .layer(timeout(10))
+
+    const res = await app.fetch(new Request('http://localhost/slow'))
+    expect(res.status).toBe(504)
+
+    // Let the late rejection land; vitest fails the run on unhandled rejections.
+    // eslint-disable-next-line @masknet/prefer-timer-id -- test delay, nothing to clean up
+    await new Promise(resolve => setTimeout(resolve, 120))
   })
 })

@@ -6,7 +6,7 @@ import { gzipSync } from 'node:zlib'
 
 const BUDGETS: Record<string, number> = {
   'packages/http/dist/bun.js': 1024,
-  'packages/http/dist/index.js': 4096,
+  'packages/http/dist/index.js': 4352,
   'packages/http/dist/layers/auth.js': 1024,
   'packages/http/dist/layers/body-limit.js': 1024,
   'packages/http/dist/layers/compress.js': 1024,

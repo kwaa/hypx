@@ -40,8 +40,24 @@ export const setExtension = <T>(request: Request, key: ExtensionKey<T>, value: T
 export const getExtension = <T>(request: Request, key: ExtensionKey<T>): T | undefined =>
   getExtBag(request)?.get(key.id) as T | undefined
 
-export interface ExtractionContext<S = unknown> {
-  readonly params: Record<string, string>
+export const copyExtensions = (from: Request, to: Request): void => {
+  const bag = getExtBag(from)
+  if (bag === undefined)
+    return
+  const copy = new Map(bag)
+  try {
+    (to as RequestWithExt)[EXT_SLOT] = copy
+  }
+  catch {
+    fallbackExtMap.set(to, copy)
+  }
+}
+
+export interface ExtractionContext<
+  S = unknown,
+  P extends Record<string, string> = Record<string, string>,
+> {
+  readonly params: P
   readonly req: Request
   readonly state: S
 }
@@ -117,6 +133,7 @@ export interface JsonBodyExtractor {
 
 export interface PathExtractor {
   (): Extractor<Record<string, string>>
+  (key: string): Extractor<string>
   <T>(): Extractor<T>
   <T>(schema: StandardSchemaV1<unknown, T>): Extractor<T>
 }
@@ -132,15 +149,35 @@ export const extension = <T>(key: ExtensionKey<T>): Extractor<T | undefined> => 
   extract: ctx => getExtension(ctx.req, key),
 })
 
+const assertBodyUnused = (request: Request): void => {
+  if (request.bodyUsed)
+    throw new Rejection(400, 'Request body already read')
+}
+
 /* eslint-disable ts/promise-function-async -- Sync fast path avoids allocating Promises when extractors resolve synchronously */
 export const path: PathExtractor = <T = Record<string, string>>(
-  schema?: StandardSchemaV1<unknown, T>,
-): Extractor<T> => ({
-  extract: ctx =>
-    schema === undefined
-      ? ctx.params as T
-      : applySchema(ctx.params, schema, 400, 'path parameters'),
-})
+  schemaOrKey?: StandardSchemaV1<unknown, T> | string,
+): Extractor<T> => {
+  if (typeof schemaOrKey === 'string') {
+    return {
+      extract: (ctx) => {
+        const value = ctx.params[schemaOrKey] as string | undefined
+        if (value === undefined) {
+          throw new Error(
+            `Unknown path param "${schemaOrKey}". Available: ${Object.keys(ctx.params).join(', ')}`,
+          )
+        }
+        return value as T
+      },
+    }
+  }
+  return {
+    extract: ctx =>
+      schemaOrKey === undefined
+        ? ctx.params as T
+        : applySchema(ctx.params, schemaOrKey, 400, 'path parameters'),
+  }
+}
 
 export const query: QueryExtractor = <T = Record<string, string>>(
   schemaOrKey?: StandardSchemaV1<unknown, T> | string,
@@ -161,7 +198,10 @@ export const query: QueryExtractor = <T = Record<string, string>>(
 }
 
 export const textBody = (): Extractor<string> => ({
-  extract: ctx => ctx.req.text(),
+  extract: (ctx) => {
+    assertBodyUnused(ctx.req)
+    return ctx.req.text()
+  },
 })
 /* eslint-enable ts/promise-function-async */
 
@@ -169,6 +209,7 @@ export const jsonBody: JsonBodyExtractor = <T = unknown>(
   schema?: StandardSchemaV1<unknown, T>,
 ): Extractor<T> => ({
   extract: async (ctx) => {
+    assertBodyUnused(ctx.req)
     let parsed: unknown
     try {
       parsed = await ctx.req.json()

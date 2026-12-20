@@ -5,6 +5,7 @@ import { NullProtoObj } from './null-proto.js'
 
 export interface RadixRouter<T> {
   add: (method: string, path: string, handler: T) => void
+  allowedMethods: (path: string) => string[]
   match: (method: string, path: string) => RouteMatch<T> | undefined
   matchStatic: (method: string, path: string) => T | undefined
 }
@@ -46,6 +47,17 @@ const commonPrefixLen = (a: string, b: string): number => {
   while (i < max && a.charCodeAt(i) === b.charCodeAt(i))
     ++i
   return i
+}
+
+const decodeParam = (raw: string): string => {
+  if (!raw.includes('%'))
+    return raw
+  try {
+    return decodeURIComponent(raw)
+  }
+  catch {
+    return raw
+  }
 }
 
 const decodeSegment = (raw: string): string => {
@@ -357,7 +369,7 @@ const matchRecursive = <T>(
     if (end > pos) {
       const name = paramChild.paramName
       const prev = params[name]
-      params[name] = path.slice(pos, end)
+      params[name] = decodeParam(path.slice(pos, end))
       const hit = matchRecursive(paramChild, path, end, params)
       if (hit !== undefined)
         return hit
@@ -371,7 +383,7 @@ const matchRecursive = <T>(
   // 3. Catch-all wildcard child (lowest priority)
   const wildcard = node.wildcardChild
   if (wildcard?.value !== undefined) {
-    params[wildcard.paramName] = path.slice(pos)
+    params[wildcard.paramName] = decodeParam(path.slice(pos))
     return wildcard.value
   }
 
@@ -414,5 +426,26 @@ export const createRadixRouter = <T>(): RadixRouter<T> => {
     return undefined
   }
 
-  return { add, match, matchStatic }
+  const allowedMethods = (path: string): string[] => {
+    const methods: string[] = []
+    for (const method of Object.keys(staticTables)) {
+      if (method !== 'ALL' && staticTables[method]?.[path] !== undefined)
+        methods.push(method)
+    }
+    for (const method of Object.keys(dynamicRoots)) {
+      if (method === 'ALL' || methods.includes(method))
+        continue
+      const root = dynamicRoots[method]
+      if (root !== undefined && matchRecursive(root, path, 0, new NullProtoObj<Record<string, string>>()) !== undefined)
+        methods.push(method)
+    }
+    return methods
+  }
+
+  return {
+    add,
+    allowedMethods,
+    match,
+    matchStatic,
+  }
 }

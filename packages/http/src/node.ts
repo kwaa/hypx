@@ -472,7 +472,17 @@ export const toNodeHandler = (
   app.compileRoutes()
   return (req, res) => {
     const request = new LazyRequestCtor(req)
-    const result = app.fetch(request)
+    let result: Promise<Response> | Response
+    try {
+      result = app.fetch(request)
+    }
+    catch {
+      if (!res.headersSent)
+        res.statusCode = 500
+      if (!res.writableEnded)
+        res.end('Internal Server Error')
+      return
+    }
     if (result instanceof Promise) {
       void result.then(
         response => handleResponse(response, res),

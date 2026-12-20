@@ -1,5 +1,7 @@
 import type { Layer } from '../index.js'
 
+import { copyExtensions } from '../extractors.js'
+
 export interface BodyLimitOptions {
   readonly maxSize: number
   readonly onLimit?: (req: Request) => Promise<Response> | Response
@@ -54,6 +56,7 @@ export const bodyLimit = (options: BodyLimitOptions): Layer => {
       headers: req.headers,
       method: req.method,
     })
+    copyExtensions(req, bufferedReq)
     return next(bufferedReq)
   }
 }

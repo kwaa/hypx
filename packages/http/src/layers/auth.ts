@@ -10,11 +10,14 @@ export interface BasicAuthOptions {
   readonly verify?: (username: string, password: string, req: Request) => boolean | Promise<boolean>
 }
 
-export interface BearerAuthOptions {
+export interface BearerAuthOptions<T = unknown> {
+  readonly extensionKey?: ExtensionKey<T>
   readonly realm?: string
   readonly token?: readonly string[] | string
-  readonly verify?: (token: string, req: Request) => boolean | Promise<boolean>
+  readonly verify?: (token: string, req: Request) => MaybeVerified<T> | Promise<MaybeVerified<T>>
 }
+
+export type MaybeVerified<T> = boolean | null | T | undefined
 
 export const authTokenKey: ExtensionKey<string> = createExtension<string>('hypx.auth.token')
 export const authUserKey: ExtensionKey<string> = createExtension<string>('hypx.auth.user')
@@ -43,11 +46,11 @@ const unauthorized = (scheme: string, realm?: string): Response =>
     status: 401,
   })
 
-const matchBearerToken = async (
+const verifyBearer = async <T>(
   token: string,
-  options: BearerAuthOptions,
+  options: BearerAuthOptions<T>,
   req: Request,
-): Promise<boolean> => {
+): Promise<MaybeVerified<T>> => {
   if (options.verify !== undefined)
     return options.verify(token, req)
   if (typeof options.token === 'string')
@@ -64,15 +67,20 @@ const matchBearerToken = async (
   return false
 }
 
-export const bearerAuth = (options: BearerAuthOptions): Layer =>
+export const bearerAuth = <T = string>(options: BearerAuthOptions<T>): Layer =>
   async (req, next) => {
     const header = req.headers.get('authorization')
     if (header === null || !header.startsWith('Bearer '))
       return unauthorized('Bearer', options.realm)
     const token = header.slice(7).trim()
-    if (token.length === 0 || !(await matchBearerToken(token, options, req)))
+    if (token.length === 0)
+      return unauthorized('Bearer', options.realm)
+    const verified = await verifyBearer(token, options, req)
+    if (verified === false || verified === null || verified === undefined)
       return unauthorized('Bearer', options.realm)
     setExtension(req, authTokenKey, token)
+    if (verified !== true)
+      setExtension(req, (options.extensionKey ?? authUserKey) as ExtensionKey<T>, verified)
     return next(req)
   }
 

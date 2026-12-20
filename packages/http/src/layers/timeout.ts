@@ -13,9 +13,13 @@ export const timeout = (ms: number, onTimeout: TimeoutHandler = defaultTimeoutRe
         resolve(onTimeout(req))
       }, ms)
     })
+    const resultPromise = Promise.resolve(next(req))
+    // Swallow rejections that arrive after the timeout has already won,
+    // so a late handler failure cannot become an unhandled rejection.
+    resultPromise.catch(() => {})
     try {
       return await Promise.race([
-        Promise.resolve(next(req)),
+        resultPromise,
         timeoutPromise,
       ])
     }

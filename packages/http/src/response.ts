@@ -1,4 +1,18 @@
-export type IntoResponse = Response | string
+export type IntoResponse
+  = | ArrayBuffer
+    | ArrayBufferView
+    | Blob
+    | boolean
+    | FormData
+    | null
+    | number
+    | ReadableStream<Uint8Array>
+    | readonly unknown[]
+    | Record<string, unknown>
+    | Response
+    | string
+    | undefined
+    | URLSearchParams
 
 export type MaybePromise<T> = Promise<T> | T
 
@@ -27,15 +41,8 @@ const withContentType = (
       headers: { 'content-type': contentType },
     }
   }
-  if (!(raw instanceof Headers) && !Array.isArray(raw)) {
-    if ('content-type' in raw || 'Content-Type' in raw)
-      return init
-    return {
-      ...init,
-      headers: { 'content-type': contentType, ...raw },
-    }
-  }
-  const headers = new Headers(raw)
+  // eslint-disable-next-line ts/no-unnecessary-type-assertion -- DOM HeadersInit vs undici HeadersInit mismatch
+  const headers = new Headers(raw as ConstructorParameters<typeof Headers>[0])
   if (!headers.has('content-type'))
     headers.set('content-type', contentType)
   return { ...init, headers }
@@ -63,7 +70,17 @@ export const redirect = (location: string, code = 302): Response =>
     status: code,
   })
 
-export const toResponse = (value: IntoResponse): Response =>
-  typeof value === 'string'
-    ? new Response(value)
-    : value
+export const toResponse = (value: IntoResponse): Response => {
+  if (typeof value === 'string')
+    return new Response(value)
+  if (value instanceof Response)
+    return value
+  if (value === null || value === undefined)
+    return new Response(null)
+  if (typeof value === 'object' && !Array.isArray(value)) {
+    const proto: unknown = Object.getPrototypeOf(value)
+    if (proto !== Object.prototype && proto !== null)
+      return new Response(value as ConstructorParameters<typeof Response>[0])
+  }
+  return json(value)
+}
