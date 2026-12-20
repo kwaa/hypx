@@ -2,6 +2,21 @@
   "name": "@hypx/signal",
   "type": "module",
   "version": "0.0.0",
+  "description": "A fast, conformant TC39 Signals polyfill built on alien-signals.",
+  "license": "MIT",
+  "homepage": "https://hypx.writable.stream/signal/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kwaa/hypx.git",
+    "directory": "packages/signal"
+  },
+  "keywords": [
+    "signals",
+    "tc39",
+    "polyfill",
+    "reactivity",
+    "alien-signals"
+  ],
   "sideEffects": [
     "./dist/polyfill.js",
     "./src/polyfill.ts"
@@ -11,6 +26,9 @@
     "./polyfill": "./src/polyfill.ts",
     "./package.json": "./package.json"
   },
+  "files": [
+    "dist"
+  ],
   "publishConfig": {
     "exports": {
       ".": {

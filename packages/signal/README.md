@@ -26,7 +26,7 @@ Use `Signal.subtle.Watcher` to observe changes, and the `Signal.subtle` helpers 
 
 ## Documentation
 
-See the [`@hypx/signal` guide](../../docs/signal/index.md) for details and benchmarks.
+See the [`@hypx/signal` guide](https://hypx.writable.stream/signal/) for details and benchmarks.
 
 ## License
 

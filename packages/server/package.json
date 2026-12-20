@@ -2,6 +2,23 @@
   "name": "@hypx/server",
   "type": "module",
   "version": "0.0.0",
+  "description": "Composable Web Standards HTTP server framework with Bun and Node adapters.",
+  "license": "MIT",
+  "homepage": "https://hypx.writable.stream/server/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kwaa/hypx.git",
+    "directory": "packages/server"
+  },
+  "keywords": [
+    "http",
+    "server",
+    "router",
+    "fetch",
+    "web-standards",
+    "bun",
+    "node"
+  ],
   "sideEffects": false,
   "exports": {
     ".": "./src/index.ts",
@@ -17,6 +34,12 @@
     "./secure-headers": "./src/layers/secure-headers.ts",
     "./timeout": "./src/layers/timeout.ts",
     "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22"
   },
   "publishConfig": {
     "exports": {

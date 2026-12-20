@@ -23,7 +23,7 @@ Serve it over HTTP with `serve(app, { port: 3000 })` from `@hypx/server/bun` (Bu
 
 ## Documentation
 
-See the [`@hypx/server` guide](../../docs/server/index.md) for routing, request data and validation, composition, response helpers, the Bun and Node adapters, and benchmarks.
+See the [`@hypx/server` guide](https://hypx.writable.stream/server/) for routing, request data and validation, composition, response helpers, the Bun and Node adapters, and benchmarks.
 
 ## License
 
