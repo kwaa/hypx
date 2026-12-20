@@ -19,7 +19,7 @@ Access request data with these helpers:
 
 - `param(req, 'id')` reads a route parameter by name, or `undefined` when the route has no such parameter.
 - `query(req)` returns every query parameter as a record. `query(req, 'key')` returns one value (the first occurrence), or `undefined` when the key is missing.
-- `jsonBody(req)` parses the JSON body. `jsonBody<T>(req)` types the result. `jsonBody(req, schema)` validates the parsed value.
+- `jsonBody(req)` parses the JSON body. `jsonBody<T>(req)` types the result (an unchecked cast, no runtime check; prefer `jsonBody(req, schema)` for untrusted input). `jsonBody(req, schema)` validates the parsed value.
 - `textBody(req)` returns the body as a string.
 - `formBody(req)` parses a form body. `formBody<T>(req)` types the result. `formBody(req, schema)` validates the parsed value.
 - `cookie(req, 'name')` returns one cookie value from the `Cookie` header, percent-decoded, or `undefined` when missing. Pair it with `setCookie(response, name, value, options?)` from `@hypx/server` to write cookies (values are percent-encoded on write).
@@ -85,6 +85,8 @@ Invalid input gives these responses.
 - A body that is not valid JSON: `400` with the message `Invalid JSON body`.
 - A JSON or form body that fails schema validation: `422`.
 - Data that fails `validate()`: `400`.
+
+Body schema failures are `422` because the content is well-formed but unprocessable; `validate()` is a generic guard for already-parsed data and reports `400`.
 
 The error body is JSON. It contains an `error` message and, when a schema reported issues, an `issues` array.
 

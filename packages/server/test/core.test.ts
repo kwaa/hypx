@@ -302,6 +302,7 @@ describe('@hypx/server error handling and routing semantics', () => {
 
     const r1 = await app.fetch(new Request('http://localhost/todos/42', { method: 'POST' }))
     expect(r1.status).toBe(405)
+    expect(r1.headers.get('content-type')).toContain('text/plain')
     expect(r1.headers.get('allow')).toContain('GET')
     expect(r1.headers.get('allow')).toContain('HEAD')
 

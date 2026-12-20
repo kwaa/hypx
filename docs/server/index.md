@@ -25,7 +25,7 @@ const response = await app.fetch(new Request('http://localhost/health'))
 console.log(response.status)
 ```
 
-A handler with one parameter receives the `Request`. A handler with two parameters also receives a context with `params`, `req`, and `state`. For tests, `app.request('/path', init)` builds the `Request` against a dummy base URL and calls `fetch` for you. Use `onError()` to handle errors thrown by handlers and layers; schema validation failures still return their `Rejection` response directly.
+A handler with one parameter receives the `Request`. A handler with two parameters also receives a context with `params`, `req`, and `state`. For tests, `app.request('/path', init)` builds the `Request` against a dummy base URL and calls `fetch` for you. Use `onError()` to handle errors thrown by handlers and layers; any thrown `Rejection` (including schema failures) returns its response directly and bypasses `onError`.
 
 ```ts
 import { router, text } from '@hypx/server'
@@ -57,7 +57,7 @@ console.log(await response.text())
 
 ## Compose routers
 
-Use `nest()` to mount a subrouter under a prefix. Use `merge()` to combine two routers at the same paths. Use `fallback()` (alias `notFound()`) for requests that match no route. When the path matches under another method, the router answers `405` with an `Allow` header instead, even when a custom fallback is set; override that response with `methodNotAllowed()`. The router fills in `Allow` from the matched methods when your handler does not set it. `merge()` carries a subrouter's `methodNotAllowed` handler over; `nest()` applies it only under its prefix.
+Use `nest()` to mount a subrouter under a prefix. Use `merge()` to combine two routers at the same paths. Use `fallback()` (alias `notFound()`) for requests that match no route. When the path matches under another method, the router answers `405` with an `Allow` header instead, even when a custom fallback is set; override that response with `methodNotAllowed()`. The router fills in `Allow` from the matched methods when your handler does not set it. GET routes also answer `HEAD` automatically (body stripped), and `Allow` includes `HEAD` for them. `merge()` carries a subrouter's `methodNotAllowed` handler over; `nest()` applies it only under its prefix.
 
 Bind application state with `withState()`. Type the state with `router<AppState>()`. Read it as `ctx.state` in a two-argument handler, or with `state<AppState>(req)` in a one-argument handler. Call `withState()` once, before or after registering handlers.
 
@@ -87,7 +87,7 @@ console.log(missResponse.status)
 
 ## Add a layer
 
-Call `layer()` with middleware that takes a `Request` and a `next` function. Call `next(request)` to continue to the handler. The middleware you add last runs first on the way in.
+Call `layer()` with middleware that takes a `Request` and a `next` function. Call `next(request)` to continue to the handler. The middleware you add last runs first on the way in. To scope a layer to a single route, pass it as a variadic argument before the handler instead: `.post('/tasks', bearerAuth({ token }), handler)` (see [Preset layers](/server/layers)).
 
 ```ts
 import { router, text } from '@hypx/server'

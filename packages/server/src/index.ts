@@ -5,7 +5,7 @@ import type { IntoResponse, MaybePromise } from './response.js'
 import { registerRequestContext, Rejection } from './extractors.js'
 import { NullProtoObj } from './null-proto.js'
 import { createRadixRouter, isDynamicPath, isWildcardPath, joinPath, slicePath } from './radix.js'
-import { status, toResponse } from './response.js'
+import { text, toResponse } from './response.js'
 
 export type {
   ExtensionKey,
@@ -206,7 +206,7 @@ const withRequestContext = (dispatch: DispatchFn, appState: unknown): DispatchFn
   return dispatch(request, params)
 }
 
-const defaultNotFound = (): Response => status(404, 'Not Found')
+const defaultNotFound = (): Response => text('Not Found', { status: 404 })
 
 const stripBody = (res: Response): Response =>
   new Response(null, res)
@@ -273,10 +273,11 @@ const createRouter = <S>(
           allowed.push('HEAD')
         if (methodNotAllowedDispatch !== undefined)
           return withAllow(await methodNotAllowedDispatch(request, EMPTY_PARAMS), allowed)
-        return status(405, 'Method Not Allowed', {
+        return text('Method Not Allowed', {
           headers: {
             allow: allowed.join(', '),
           },
+          status: 405,
         })
       }
       return fallbackDispatchInner !== undefined
@@ -405,7 +406,7 @@ const createRouter = <S>(
           if (nestScope !== '/') {
             const pathname = slicePath(request.url)
             if (pathname !== nestScope && !pathname.startsWith(`${nestScope}/`))
-              return status(405, 'Method Not Allowed')
+              return text('Method Not Allowed', { status: 405 })
           }
           return subMethodDispatch(request, EMPTY_PARAMS)
         }
