@@ -123,3 +123,21 @@ describe('@hypx/signal/polyfill (TC39-like)', () => {
     expect(Signal.subtle.introspectSinks(b)).toEqual([])
   })
 })
+
+describe('options inference', () => {
+  it('infers equals parameter types from the value and getter', () => {
+    const state = new Signal.State(10, {
+      equals: (a, b) => Math.abs(a - b) < 1,
+    })
+    const doubled = new Signal.Computed(() => state.get() * 2, {
+      equals: (a, b) => Math.abs(a - b) < 10,
+    })
+
+    expect(doubled.get()).toBe(20)
+    state.set(10.5)
+    expect(state.get()).toBe(10)
+    expect(doubled.get()).toBe(20)
+    state.set(20)
+    expect(doubled.get()).toBe(40)
+  })
+})

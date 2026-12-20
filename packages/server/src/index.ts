@@ -92,13 +92,16 @@ export interface Router<S = never> {
 }
 
 type ExtractParamNames<P extends string>
-  = P extends `${string}/:${infer Name}/${infer Rest}` ? ExtractParamNames<`/${Rest}`> | Name
-    : P extends `${string}/:${infer Name}` ? Name
-      : P extends `${string}/*${infer Name}` ? Name
-        : P extends `${string}/{*${infer Name}}` ? Name
-          : P extends `${string}/{${infer Name}}/${infer Rest}` ? ExtractParamNames<`/${Rest}`> | Name
-            : P extends `${string}/{${infer Name}}` ? Name
-              : never
+  = P extends `${infer Head}/${infer Tail}`
+    ? ExtractParamNames<Tail> | ExtractSegmentParam<Head>
+    : ExtractSegmentParam<P>
+
+type ExtractSegmentParam<S extends string>
+  = S extends `:${infer Name}` ? Name
+    : S extends `*${infer Name}` ? (Name extends '' ? '*' : Name)
+      : S extends `{*${infer Name}}` ? Name
+        : S extends `{${infer Name}}` ? Name
+          : never
 
 interface StoredRoute<S> {
   readonly handler: RouteHandler<S>

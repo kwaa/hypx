@@ -710,3 +710,16 @@ describe('intoResponse accepts interface-typed payloads', () => {
     expect(await res.json()).toEqual({ done: false, id: '1', title: 'seed' })
   })
 })
+
+describe('mixed path parameter styles', () => {
+  it('infers every param across brace, colon, and wildcard segments', async () => {
+    const app = router()
+      .get('/buckets/{bucket}/files/{*filepath}', (_req, ctx) => text(`${ctx.params.bucket}:${ctx.params.filepath}`))
+      .get('/mix/{a}/:b', (_req, ctx) => text(`${ctx.params.a}:${ctx.params.b}`))
+      .get('/rest/*', (_req, ctx) => text(ctx.params['*']))
+
+    expect(await (await app.fetch(new Request('http://localhost/buckets/photos/files/a/b.txt'))).text()).toBe('photos:a/b.txt')
+    expect(await (await app.fetch(new Request('http://localhost/mix/one/two'))).text()).toBe('one:two')
+    expect(await (await app.fetch(new Request('http://localhost/rest/deep/path'))).text()).toBe('deep/path')
+  })
+})

@@ -229,7 +229,7 @@ const nodeMap = new WeakMap<object, ComputedNode<any> | StateNode<any> | Watcher
 export class Computed<T> {
   readonly #node: ComputedNode<T>
 
-  constructor(computation: () => T, options?: SignalOptions<T>) {
+  constructor(computation: () => T, options?: SignalOptions<NoInfer<T>>) {
     this.#node = {
       computation,
       deps: undefined,
@@ -284,7 +284,7 @@ export class Computed<T> {
 export class State<T> {
   readonly #node: StateNode<T>
 
-  constructor(initialValue: T, options?: SignalOptions<T>) {
+  constructor(initialValue: T, options?: SignalOptions<NoInfer<T>>) {
     this.#node = {
       currentValue: initialValue,
       deps: undefined,
