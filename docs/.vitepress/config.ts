@@ -54,7 +54,6 @@ export default defineConfig({
         collapsed: false,
         items: [
           { link: '/signal/', text: 'Overview' },
-          { link: '/signal/polyfill', text: 'TC39 Polyfill' },
           { link: '/signal/benchmarks', text: 'Benchmarks' },
         ],
         text: 'Signal',
