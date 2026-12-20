@@ -25,7 +25,7 @@ const response = await app.fetch(new Request('http://localhost/health'))
 console.log(response.status)
 ```
 
-A handler with one parameter receives the `Request`. A handler with two parameters also receives a context with `params`, `req`, and `state`.
+A handler with one parameter receives the `Request`. A handler with two parameters also receives a context with `params`, `req`, and `state`. For tests, `app.request('/path', init)` builds the `Request` against a dummy base URL and calls `fetch` for you. Use `onError()` to handle errors thrown by handlers and layers; schema validation failures still return their `Rejection` response directly.
 
 ```ts
 import { router, text } from '@hypx/http'
@@ -37,47 +37,31 @@ const response = await app.fetch(new Request('http://localhost/users/42'))
 console.log(await response.text())
 ```
 
-## Route paths and method routers
+## Route paths
 
-A path segment that starts with `:` captures one segment. A segment that starts with `*` captures the rest of the path. You can also write `{name}` and `{*name}`.
-
-Use `route()` with a method router when one path needs several methods. The method helpers `get`, `post`, `put`, `del`, `patch`, `head`, `options`, and `all` each start a method router. Chain more helpers to add methods to the same path. Note that `delete` is exported as `del`.
+A path segment that starts with `:` captures one segment. A segment that starts with `*` captures the rest of the path. You can also write `{name}` and `{*name}`. Register each method directly on the router:
 
 ```ts
-import { get, handler, path, router, text } from '@hypx/http'
+import { handler, path, router, text } from '@hypx/http'
 
 const item = handler([
   path<{ id: string }>()
 ], ([params]) => text(params.id))
 
 const app = router()
-  .route('/items/:id', get(item).post(item).delete(item))
+  .get('/items/:id', item)
+  .post('/items/:id', item)
+  .delete('/items/:id', item)
 
 const response = await app.fetch(new Request('http://localhost/items/7', { method: 'POST' }))
 console.log(await response.text())
 ```
 
-Start a single-method router with `del(handler)` when the route only handles delete.
-
-```ts
-import { del, handler, path, router, text } from '@hypx/http'
-
-const removeItem = handler([
-  path<{ id: string }>()
-], ([params]) => text(`deleted ${params.id}`))
-
-const app = router()
-  .route('/items/:id', del(removeItem))
-
-const response = await app.fetch(new Request('http://localhost/items/7', { method: 'DELETE' }))
-console.log(await response.text())
-```
-
 ## Compose routers
 
-Use `nest()` to mount a subrouter under a prefix. Use `merge()` to combine two routers at the same paths. Use `fallback()` for requests that match no route. The default fallback returns `404` with the body `Not Found`.
+Use `nest()` to mount a subrouter under a prefix. Use `merge()` to combine two routers at the same paths. Use `fallback()` (alias `notFound()`) for requests that match no route. The default fallback returns `405` with an `Allow` header when the path matches under another method, and `404` otherwise.
 
-Bind application state with `withState()`. Type the state with `router<AppState>()`. Read it in `handler()` with `state<AppState>()`, or as `ctx.state` in a raw handler. `withState()` returns a router whose state type is `never`, so handlers that need state must be on the router before you bind it.
+Bind application state with `withState()`. Type the state with `router<AppState>()`. Read it in `handler()` with `state<AppState>()`, or as `ctx.state` in a raw handler. Call `withState()` once, before or after registering handlers; handlers registered afterwards see the bound state as `ctx.state`.
 
 ```ts
 import { handler, json, path, router, state } from '@hypx/http'

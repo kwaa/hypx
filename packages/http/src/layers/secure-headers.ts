@@ -30,15 +30,10 @@ export const secureHeaders = (options: SecureHeadersOptions = {}): Layer => {
 
   return async (req, next) => {
     const res = await next(req)
-    const headers = new Headers(res.headers)
     for (const [key, value] of pairs) {
-      if (!headers.has(key))
-        headers.set(key, value)
+      if (!res.headers.has(key))
+        res.headers.set(key, value)
     }
-    return new Response(res.body, {
-      headers,
-      status: res.status,
-      statusText: res.statusText,
-    })
+    return res
   }
 }

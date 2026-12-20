@@ -28,6 +28,8 @@ Extractors you can pass to `handler()`:
 - `headers()` returns the request `Headers`.
 - `jsonBody()` parses the JSON body. `jsonBody<T>()` types the result. `jsonBody(schema)` validates the parsed value.
 - `textBody()` returns the body as a string.
+- `formBody()` parses a form body. `formBody<T>()` types the result. `formBody(schema)` validates the parsed value.
+- `cookie('name')` returns one cookie value from the `Cookie` header, or `undefined` when missing.
 - `state<S>()` returns the application state you set with `withState()`.
 - `extension(key)` returns a value stored on the request. See request extensions below.
 - `req()` returns the `Request` itself.
@@ -117,7 +119,7 @@ console.log(await response.json())
 
 ## Application state
 
-Type the state with `router<AppState>()`. Read it in `handler()` with `state<AppState>()`, or as `ctx.state` in a raw handler. Call `withState()` with the value to bind it. `withState()` returns a router whose state type is `never`, so handlers that need state must be on the router before you bind it.
+Type the state with `router<AppState>()`. Read it in `handler()` with `state<AppState>()`, or as `ctx.state` in a raw handler. Call `withState()` with the value to bind it, before or after registering handlers.
 
 ```ts
 import { handler, json, path, router, state } from '@hypx/http'

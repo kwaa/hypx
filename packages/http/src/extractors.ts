@@ -197,6 +197,29 @@ export const query: QueryExtractor = <T = Record<string, string>>(
   }
 }
 
+export const cookie = (name: string): Extractor<string | undefined> => ({
+  extract: (ctx) => {
+    const header = ctx.req.headers.get('cookie')
+    if (header === null)
+      return undefined
+    for (const part of header.split(';')) {
+      const eq = part.indexOf('=')
+      if (eq === -1)
+        continue
+      if (part.slice(0, eq).trim() === name) {
+        const raw = part.slice(eq + 1).trim()
+        try {
+          return decodeURIComponent(raw)
+        }
+        catch {
+          return raw
+        }
+      }
+    }
+    return undefined
+  },
+})
+
 export const textBody = (): Extractor<string> => ({
   extract: (ctx) => {
     assertBodyUnused(ctx.req)
@@ -220,5 +243,26 @@ export const jsonBody: JsonBodyExtractor = <T = unknown>(
     return schema === undefined
       ? parsed as T
       : applySchema(parsed, schema, 422, 'JSON body')
+  },
+})
+
+export interface FormBodyExtractor {
+  (): Extractor<Record<string, File | string>>
+  <T>(): Extractor<T>
+  <T>(schema: StandardSchemaV1<unknown, T>): Extractor<T>
+}
+
+export const formBody: FormBodyExtractor = <T = Record<string, File | string>>(
+  schema?: StandardSchemaV1<unknown, T>,
+): Extractor<T> => ({
+  extract: async (ctx) => {
+    assertBodyUnused(ctx.req)
+    const form = await ctx.req.formData()
+    const parsed: Record<string, File | string> = {}
+    for (const [key, value] of form.entries())
+      parsed[key] = value
+    return schema === undefined
+      ? parsed as T
+      : applySchema(parsed, schema, 422, 'form body')
   },
 })

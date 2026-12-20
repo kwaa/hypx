@@ -84,3 +84,8 @@ export const toResponse = (value: IntoResponse): Response => {
   }
   return json(value)
 }
+
+export const withHeader = (response: Response, name: string, value: string): Response => {
+  response.headers.set(name, value)
+  return response
+}

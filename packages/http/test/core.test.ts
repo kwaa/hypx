@@ -3,9 +3,10 @@ import type { Next, StandardSchemaV1 } from '../src/index.js'
 import { describe, expect, it } from 'vitest'
 
 import {
+  cookie,
   createExtension,
   extension,
-  get,
+  formBody,
   handler,
   headers,
   html,
@@ -21,6 +22,7 @@ import {
   status,
   text,
   textBody,
+  withHeader,
 } from '../src/index.js'
 
 const makeSchema = <T>(validate: (value: unknown) => T): StandardSchemaV1<unknown, T> => ({
@@ -85,8 +87,8 @@ describe('@hypx/http core', () => {
       headers: { 'x-deleted': p.id },
     }))
 
-    const items = router<AppState>().route('/:id', get(getItem).delete(deleteItem))
-    const extra = router<AppState>().route('/ping', get(() => 'pong').post(() => 'posted'))
+    const items = router<AppState>().get('/:id', getItem).delete('/:id', deleteItem)
+    const extra = router<AppState>().get('/ping', () => 'pong').post('/ping', () => 'posted')
 
     const app = router<AppState>()
       .nest('/items', items)
@@ -501,5 +503,80 @@ describe('@hypx/http error handling and routing semantics', () => {
     }))
     expect(res.status).toBe(400)
     expect(await res.json()).toEqual({ error: 'Request body already read' })
+  })
+})
+
+describe('@hypx/http JS-natural conveniences', () => {
+  it('reads ctx.state in handlers registered after withState()', async () => {
+    interface AppState {
+      prefix: string
+    }
+    const app = router<AppState>()
+      .withState({ prefix: 'sku' })
+      .get('/items/:id', (_req, ctx) => json({ item: `${ctx.state.prefix}:${ctx.params.id}` }))
+      .get('/via-extractor', handler([
+        state<AppState>(),
+      ], ([s]) => text(s.prefix)))
+
+    const r1 = await app.fetch(new Request('http://localhost/items/9'))
+    expect(await r1.json()).toEqual({ item: 'sku:9' })
+
+    const r2 = await app.fetch(new Request('http://localhost/via-extractor'))
+    expect(await r2.text()).toBe('sku')
+  })
+
+  it('app.request() builds requests against a dummy base', async () => {
+    const app = router()
+      .get('/hello/:name', (_req, ctx) => text(`hi ${ctx.params.name}`))
+      .post('/echo', handler([
+        jsonBody(),
+      ], ([body]) => json(body)))
+
+    const r1 = await app.request('/hello/world')
+    expect(await r1.text()).toBe('hi world')
+
+    const r2 = await app.request('/echo', {
+      body: '{"a":1}',
+      headers: { 'content-type': 'application/json' },
+      method: 'POST',
+    })
+    expect(await r2.json()).toEqual({ a: 1 })
+  })
+
+  it('notFound() is an alias for fallback()', async () => {
+    const app = router()
+      .get('/here', () => text('here'))
+      .notFound(() => text('gone', { status: 404 }))
+
+    const res = await app.fetch(new Request('http://localhost/there'))
+    expect(res.status).toBe(404)
+    expect(await res.text()).toBe('gone')
+  })
+
+  it('extracts form bodies and cookies', async () => {
+    const app = router()
+      .post('/form', handler([
+        formBody(),
+        cookie('session'),
+      ], ([form, session]) => json({ name: form.name, session: session ?? null })))
+
+    const form = new FormData()
+    form.set('name', 'hypx')
+    const res = await app.fetch(new Request('http://localhost/form', {
+      body: form,
+      headers: { cookie: 'theme=dark; session=abc123' },
+      method: 'POST',
+    }))
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ name: 'hypx', session: 'abc123' })
+  })
+
+  it('withHeader mutates and returns the response', async () => {
+    const app = router()
+      .get('/x', () => withHeader(text('x'), 'x-added', 'yes'))
+
+    const res = await app.fetch(new Request('http://localhost/x'))
+    expect(res.headers.get('x-added')).toBe('yes')
+    expect(await res.text()).toBe('x')
   })
 })

@@ -1,22 +1,22 @@
 import { describe, expect, it } from 'vitest'
 
 import { toBunServe } from '../src/bun.js'
-import { del, get, handler, json, jsonBody, path, post, query, router, text } from '../src/index.js'
+import { handler, json, jsonBody, path, query, router, text } from '../src/index.js'
 
 describe('@hypx/http/bun adapter', () => {
   it('compiles static and param routes for Bun.serve native routes table', async () => {
     const app = router()
-      .route('/', get(() => text('Hi')))
-      .route('/id/:id', get(handler([
+      .get('/', () => text('Hi'))
+      .get('/id/:id', handler([
         path<{ id: string }>(),
         query(),
-      ], ([p, q]) => text(`${p.id}:${q.name}`))))
-      .route('/json', post(handler([
+      ], ([p, q]) => text(`${p.id}:${q.name}`)))
+      .post('/json', handler([
         jsonBody<{ ok: boolean }>(),
-      ], ([b]) => json(b))))
-      .route('/del/:id', del(handler([
+      ], ([b]) => json(b)))
+      .delete('/del/:id', handler([
         path<{ id: string }>(),
-      ], ([p]) => text(p.id))))
+      ], ([p]) => text(p.id)))
       .get('/files/*rest', (_r, ctx) => text(ctx.params.rest))
 
     const bunConfig = toBunServe(app)

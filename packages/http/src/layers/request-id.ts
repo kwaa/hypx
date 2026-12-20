@@ -21,12 +21,7 @@ export const requestId = (options: RequestIdOptions = {}): Layer => {
       : generate(req)
     setExtension(req, requestIdKey, id)
     const res = await next(req)
-    const headers = new Headers(res.headers)
-    headers.set(headerName, id)
-    return new Response(res.body, {
-      headers,
-      status: res.status,
-      statusText: res.statusText,
-    })
+    res.headers.set(headerName, id)
+    return res
   }
 }
