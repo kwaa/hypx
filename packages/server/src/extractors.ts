@@ -143,6 +143,15 @@ export function query(req: Request, name?: string): Record<string, string> | str
 export const validate = <T>(schema: StandardSchemaV1<unknown, T>, value: unknown): MaybePromise<T> =>
   applySchema(value, schema, 400)
 
+export const validateSync = <T>(schema: StandardSchemaV1<unknown, T>, value: unknown): T => {
+  const result = schema['~standard'].validate(value)
+  if (result instanceof Promise)
+    throw new TypeError('validateSync requires a synchronous Standard Schema')
+  if (result.issues !== undefined)
+    throw new Rejection(400, 'Validation failed', result.issues)
+  return result.value
+}
+
 export const cookie = (request: Request, name: string): string | undefined => {
   const header = request.headers.get('cookie')
   if (header === null)

@@ -25,8 +25,9 @@ export {
   state,
   textBody,
   validate,
+  validateSync,
 } from './extractors.js'
-export type { IntoResponse, MaybePromise } from './response.js'
+export type { IntoResponse, MaybePromise, SetCookieOptions } from './response.js'
 export { html, json, redirect, setCookie, status, text, withHeader } from './response.js'
 
 export interface CompiledRouteEntry {
@@ -211,6 +212,12 @@ const defaultNotFound = (): Response => status(404, 'Not Found')
 const stripBody = (res: Response): Response =>
   new Response(null, res)
 
+const withAllow = (res: Response, allowed: string[]): Response => {
+  if (!res.headers.has('allow'))
+    res.headers.set('allow', allowed.join(', '))
+  return res
+}
+
 const createRouter = <S>(
   storedRoutes: readonly StoredRoute<S>[],
   appState: S,
@@ -263,10 +270,10 @@ const createRouter = <S>(
     const baseFallback: DispatchFn = async (request) => {
       const allowed = tree.allowedMethods(slicePath(request.url))
       if (allowed.length > 0) {
-        if (methodNotAllowedDispatch !== undefined)
-          return methodNotAllowedDispatch(request, EMPTY_PARAMS)
         if (allowed.includes('GET') && !allowed.includes('HEAD'))
           allowed.push('HEAD')
+        if (methodNotAllowedDispatch !== undefined)
+          return withAllow(await methodNotAllowedDispatch(request, EMPTY_PARAMS), allowed)
         return status(405, 'Method Not Allowed', {
           headers: {
             allow: allowed.join(', '),
@@ -391,6 +398,19 @@ const createRouter = <S>(
     methodNotAllowed: h => createRouter(storedRoutes, appState, fallbackHandler, globalLayers, errorHandler, h),
     nest: <S2>(prefix: string, sub: Router<S2>) => {
       const internal = getInternal(sub)
+      const nestScope = joinPath(prefix, '/')
+      let nextMethodNotAllowed = methodNotAllowedHandler as RouteHandler<S | S2> | undefined
+      if (nextMethodNotAllowed === undefined && internal?.m !== undefined) {
+        const subMethodDispatch = wrapHandler(internal.m as RouteHandler<S | S2>, appState)
+        nextMethodNotAllowed = async (request: Request) => {
+          if (nestScope !== '/') {
+            const pathname = slicePath(request.url)
+            if (pathname !== nestScope && !pathname.startsWith(`${nestScope}/`))
+              return status(405, 'Method Not Allowed')
+          }
+          return subMethodDispatch(request, EMPTY_PARAMS)
+        }
+      }
       let nextFallback = fallbackHandler as RouteHandler<S | S2> | undefined
       if (nextFallback === undefined && internal?.f !== undefined) {
         const subDispatch = wrapHandler(internal.f as RouteHandler<S | S2>, appState)
@@ -417,7 +437,7 @@ const createRouter = <S>(
         nextFallback,
         globalLayers,
         errorHandler ?? internal?.e,
-        methodNotAllowedHandler as RouteHandler<S | S2> | undefined,
+        nextMethodNotAllowed,
       )
     },
     notFound: h => createRouter(storedRoutes, appState, h, globalLayers, errorHandler, methodNotAllowedHandler),

@@ -91,6 +91,8 @@ export const withHeader = (response: Response, name: string, value: string): Res
 }
 
 export interface SetCookieOptions {
+  readonly domain?: string
+  readonly expires?: Date
   readonly httpOnly?: boolean
   readonly maxAge?: number
   readonly path?: string
@@ -102,6 +104,10 @@ export const setCookie = (response: Response, name: string, value: string, optio
   let cookie = `${name}=${encodeURIComponent(value)}; Path=${options?.path ?? '/'}`
   if (options?.maxAge !== undefined)
     cookie += `; Max-Age=${options.maxAge}`
+  if (options?.domain !== undefined)
+    cookie += `; Domain=${options.domain}`
+  if (options?.expires !== undefined)
+    cookie += `; Expires=${options.expires.toUTCString()}`
   if (options?.httpOnly === true)
     cookie += '; HttpOnly'
   if (options?.secure === true)

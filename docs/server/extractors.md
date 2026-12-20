@@ -44,7 +44,7 @@ console.log(await response.json())
 
 ## Validate with a Standard Schema
 
-Pass a schema to the body readers, or call `validate(schema, value)` for other parsed data such as the query record. The schema must follow the Standard Schema spec, so any compatible validator works. Validation failures throw a `Rejection`.
+Pass a schema to the body readers, or call `validate(schema, value)` for other parsed data such as the query record. The schema must follow the Standard Schema spec, so any compatible validator works. Validation failures throw a `Rejection`. `validate()` returns a promise when the schema validates asynchronously; use `validateSync(schema, value)` in synchronous handlers when the schema is synchronous (it throws a `TypeError` for async schemas).
 
 ```ts
 import type { StandardSchemaV1 } from '@hypx/server'

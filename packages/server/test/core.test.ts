@@ -20,6 +20,7 @@ import {
   text,
   textBody,
   validate,
+  validateSync,
   withHeader,
 } from '../src/index.js'
 
@@ -604,5 +605,102 @@ describe('@hypx/server per-route layers and cookie writing', () => {
     expect(result).not.toBeInstanceOf(Promise)
     expect(result).toEqual({ count: 2 })
     expect(await validate(schema, { count: 3 })).toEqual({ count: 3 })
+  })
+})
+
+describe('@hypx/http DX round-2 fixes', () => {
+  it('auto-fills Allow on custom methodNotAllowed responses', async () => {
+    const app = router()
+      .get('/thing', () => text('g'))
+      .methodNotAllowed(() => json({ error: 'method not allowed' }, { status: 405 }))
+
+    const res = await app.fetch(new Request('http://localhost/thing', { method: 'DELETE' }))
+    expect(res.status).toBe(405)
+    expect(res.headers.get('allow')).toBe('GET, HEAD')
+    expect(await res.json()).toEqual({ error: 'method not allowed' })
+
+    const customAllow = router()
+      .get('/thing', () => text('g'))
+      .methodNotAllowed(() => json({ error: 'method not allowed' }, {
+        headers: { allow: 'GET' },
+        status: 405,
+      }))
+    const res2 = await customAllow.fetch(new Request('http://localhost/thing', { method: 'DELETE' }))
+    expect(res2.headers.get('allow')).toBe('GET')
+  })
+
+  it('nest adopts sub methodNotAllowed under its prefix only', async () => {
+    const sub = router()
+      .get('/thing', () => text('g'))
+      .methodNotAllowed(() => json({ error: 'sub-mna' }, { status: 405 }))
+    const app = router()
+      .get('/outside', () => text('out'))
+      .nest('/api', sub)
+
+    const inside = await app.fetch(new Request('http://localhost/api/thing', { method: 'DELETE' }))
+    expect(inside.status).toBe(405)
+    expect(inside.headers.get('allow')).toBe('GET, HEAD')
+    expect(await inside.json()).toEqual({ error: 'sub-mna' })
+
+    const outside = await app.fetch(new Request('http://localhost/outside', { method: 'DELETE' }))
+    expect(outside.status).toBe(405)
+    expect(outside.headers.get('allow')).toBe('GET, HEAD')
+    expect(await outside.text()).toBe('Method Not Allowed')
+  })
+
+  it('validateSync resolves synchronously and rejects async schemas', async () => {
+    const syncSchema: StandardSchemaV1<unknown, { n: number }> = {
+      '~standard': {
+        validate: value => ({
+          value: value as { n: number },
+        }),
+        vendor: 'test',
+        version: 1,
+      },
+    }
+    const failingSchema: StandardSchemaV1<unknown, { n: number }> = {
+      '~standard': {
+        validate: () => ({
+          issues: [
+            { message: 'bad n' },
+          ],
+        }),
+        vendor: 'test',
+        version: 1,
+      },
+    }
+    const asyncSchema: StandardSchemaV1<unknown, { n: number }> = {
+      '~standard': {
+        validate: async value => ({
+          value: value as { n: number },
+        }),
+        vendor: 'test',
+        version: 1,
+      },
+    }
+
+    const direct = validateSync(syncSchema, { n: 3 })
+    expect(direct).not.toBeInstanceOf(Promise)
+    expect(direct).toEqual({ n: 3 })
+    expect(() => validateSync(failingSchema, { n: 3 })).toThrowError('Validation failed')
+    expect(() => validateSync(asyncSchema, { n: 3 })).toThrowError(TypeError)
+    // async validate() still works for the same schemas
+    await expect(validate(asyncSchema, { n: 4 })).resolves.toEqual({ n: 4 })
+  })
+
+  it('setCookie supports expires and domain attributes', async () => {
+    const app = router()
+      .get('/login', () => setCookie(text('ok'), 'session', 'abc', {
+        domain: 'example.com',
+        expires: new Date('2030-01-02T03:04:05Z'),
+        httpOnly: true,
+      }))
+
+    const res = await app.fetch(new Request('http://localhost/login'))
+    const header = res.headers.get('set-cookie') ?? ''
+    expect(header).toContain('session=abc')
+    expect(header).toContain('Domain=example.com')
+    expect(header).toContain('Expires=Wed, 02 Jan 2030 03:04:05 GMT')
+    expect(header).toContain('HttpOnly')
   })
 })
