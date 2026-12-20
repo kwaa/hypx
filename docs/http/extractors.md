@@ -22,7 +22,7 @@ Access request data with these helpers:
 - `jsonBody(req)` parses the JSON body. `jsonBody<T>(req)` types the result. `jsonBody(req, schema)` validates the parsed value.
 - `textBody(req)` returns the body as a string.
 - `formBody(req)` parses a form body. `formBody<T>(req)` types the result. `formBody(req, schema)` validates the parsed value.
-- `cookie(req, 'name')` returns one cookie value from the `Cookie` header, or `undefined` when missing.
+- `cookie(req, 'name')` returns one cookie value from the `Cookie` header, percent-decoded, or `undefined` when missing. Pair it with `setCookie(response, name, value, options?)` from `@hypx/http` to write cookies (values are percent-encoded on write).
 - `state<S>(req)` returns the application state bound with `withState()`, for one-argument handlers. Two-argument handlers read `ctx.state` instead.
 - Headers are on the request itself: `req.headers.get('x-client')`.
 

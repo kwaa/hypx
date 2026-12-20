@@ -14,6 +14,7 @@ import {
   query,
   redirect,
   router,
+  setCookie,
   setExtension,
   status,
   text,
@@ -290,11 +291,11 @@ describe('@hypx/http error handling and routing semantics', () => {
     }))
     expect(res.status).toBe(422)
     const body = await res.json() as { error: string, issues: unknown[] }
-    expect(body.error).toBe('Invalid JSON body')
+    expect(body.error).toBe('Validation failed')
     expect(body.issues).toHaveLength(1)
   })
 
-  it('returns 405 with Allow for method mismatch unless a fallback is set', async () => {
+  it('returns 405 with Allow for method mismatch even with a custom fallback', async () => {
     const app = router()
       .get('/todos/:id', (_req, ctx) => text(`todo:${ctx.params.id}`))
       .post('/todos', () => text('created'))
@@ -312,8 +313,16 @@ describe('@hypx/http error handling and routing semantics', () => {
       .get('/only-get', () => text('g'))
       .fallback(() => text('custom-fallback', { status: 404 }))
     const r3 = await withFallback.fetch(new Request('http://localhost/only-get', { method: 'POST' }))
-    expect(r3.status).toBe(404)
-    expect(await r3.text()).toBe('custom-fallback')
+    expect(r3.status).toBe(405)
+    expect(r3.headers.get('allow')).toContain('GET')
+
+    const customNotAllowed = router()
+      .get('/only-get', () => text('g'))
+      .fallback(() => text('custom-fallback', { status: 404 }))
+      .methodNotAllowed(() => json({ error: 'method not allowed' }, { status: 405 }))
+    const r4 = await customNotAllowed.fetch(new Request('http://localhost/only-get', { method: 'POST' }))
+    expect(r4.status).toBe(405)
+    expect(await r4.json()).toEqual({ error: 'method not allowed' })
   })
 
   it('answers HEAD from GET routes with an empty body', async () => {
@@ -433,9 +442,9 @@ describe('@hypx/http error handling and routing semantics', () => {
 
   it('hardens handler return values', async () => {
     const app = router()
-      .get('/obj', (() => ({ hello: 1 })) as never)
-      .get('/undef', (() => undefined) as never)
-      .get('/bin', (() => new Uint8Array([104, 105])) as never)
+      .get('/obj', () => ({ hello: 1 }))
+      .get('/undef', () => undefined)
+      .get('/bin', () => new Uint8Array([104, 105]))
 
     const r1 = await app.fetch(new Request('http://localhost/obj'))
     expect(r1.status).toBe(200)
@@ -537,5 +546,63 @@ describe('@hypx/http JS-natural conveniences', () => {
     const res = await app.fetch(new Request('http://localhost/x'))
     expect(res.headers.get('x-added')).toBe('yes')
     expect(await res.text()).toBe('x')
+  })
+})
+
+describe('@hypx/http per-route layers and cookie writing', () => {
+  it('scopes middleware to a single route with variadic verb arguments', async () => {
+    const requireAuth = async (request: Request, next: Next): Promise<Response> =>
+      request.headers.get('authorization') === 'Bearer secret'
+        ? next(request)
+        : json({ error: 'unauthorized' }, { status: 401 })
+
+    const app = router()
+      .get('/health', () => text('ok'))
+      .post('/tasks', requireAuth, () => json({ created: true }, { status: 201 }))
+
+    const pub = await app.fetch(new Request('http://localhost/health'))
+    expect(pub.status).toBe(200)
+
+    const denied = await app.fetch(new Request('http://localhost/tasks', { method: 'POST' }))
+    expect(denied.status).toBe(401)
+    expect(await denied.json()).toEqual({ error: 'unauthorized' })
+
+    const ok = await app.fetch(new Request('http://localhost/tasks', {
+      headers: { authorization: 'Bearer secret' },
+      method: 'POST',
+    }))
+    expect(ok.status).toBe(201)
+  })
+
+  it('round-trips cookies through setCookie and cookie()', async () => {
+    const app = router()
+      .get('/login', () => setCookie(json({ ok: true }), 'session', 'a b&c', { httpOnly: true }))
+      .get('/me', req => json({ session: cookie(req, 'session') ?? null }))
+
+    const login = await app.fetch(new Request('http://localhost/login'))
+    const setCookieHeader = login.headers.get('set-cookie')
+    expect(setCookieHeader).toContain('session=a%20b%26c')
+    expect(setCookieHeader).toContain('HttpOnly')
+
+    const me = await app.fetch(new Request('http://localhost/me', {
+      headers: { cookie: 'session=a%20b%26c' },
+    }))
+    expect(await me.json()).toEqual({ session: 'a b&c' })
+  })
+
+  it('validate() returns synchronously for synchronous schemas', async () => {
+    const schema: StandardSchemaV1<unknown, { count: number }> = {
+      '~standard': {
+        validate: value => ({
+          value: value as { count: number },
+        }),
+        vendor: 'test',
+        version: 1,
+      },
+    }
+    const result = validate(schema, { count: 2 })
+    expect(result).not.toBeInstanceOf(Promise)
+    expect(result).toEqual({ count: 2 })
+    expect(await validate(schema, { count: 3 })).toEqual({ count: 3 })
   })
 })

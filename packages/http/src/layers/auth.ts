@@ -2,6 +2,7 @@ import type { ExtensionKey } from '../extractors.js'
 import type { Layer } from '../index.js'
 
 import { createExtension, setExtension } from '../extractors.js'
+import { json } from '../response.js'
 
 export interface BasicAuthOptions {
   readonly password?: string
@@ -37,7 +38,7 @@ const timingSafeEqual = (a: string, b: string): boolean => {
 }
 
 const unauthorized = (scheme: string, realm?: string): Response =>
-  new Response('Unauthorized', {
+  json({ error: 'Unauthorized' }, {
     headers: {
       'www-authenticate': realm === undefined
         ? scheme

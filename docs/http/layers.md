@@ -45,17 +45,16 @@ console.log(res.headers.get('content-encoding'))
 
 ## Authentication (`@hypx/http/auth`)
 
-Provides `bearerAuth()` and `basicAuth()` with constant-time comparison and typed request extensions (`authTokenKey`, `authUserKey`).
+Provides `bearerAuth()` and `basicAuth()` with constant-time comparison and typed request extensions (`authTokenKey`, `authUserKey`). Pass a layer as a variadic argument to a verb method to scope it to a single route, as below. Denials return `401` with a JSON `{ error: 'Unauthorized' }` body.
 
 ```ts
 import { getExtension, json, router } from '@hypx/http'
 import { authTokenKey, bearerAuth } from '@hypx/http/auth'
 
 const app = router()
-  .get('/me', req => json({
+  .get('/me', bearerAuth({ realm: 'api', token: 'secret' }), req => json({
     token: getExtension(req, authTokenKey)
   }))
-  .routeLayer(bearerAuth({ realm: 'api', token: 'secret' }))
 
 const res = await app.fetch(new Request('http://localhost/me', {
   headers: { authorization: 'Bearer secret' },

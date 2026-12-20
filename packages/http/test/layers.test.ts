@@ -284,3 +284,17 @@ describe('preset layer interaction fixes', () => {
     await new Promise(resolve => setTimeout(resolve, 120))
   })
 })
+
+describe('auth error shape', () => {
+  it('bearerAuth denial is JSON with www-authenticate', async () => {
+    const app = router()
+      .get('/secret', () => text('ok'))
+      .routeLayer(bearerAuth({ realm: 'api', token: 's3cr3t' }))
+
+    const res = await app.fetch(new Request('http://localhost/secret'))
+    expect(res.status).toBe(401)
+    expect(res.headers.get('www-authenticate')).toBe('Bearer realm="api"')
+    expect(res.headers.get('content-type')).toContain('application/json')
+    expect(await res.json()).toEqual({ error: 'Unauthorized' })
+  })
+})

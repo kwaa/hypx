@@ -89,3 +89,25 @@ export const withHeader = (response: Response, name: string, value: string): Res
   response.headers.set(name, value)
   return response
 }
+
+export interface SetCookieOptions {
+  readonly httpOnly?: boolean
+  readonly maxAge?: number
+  readonly path?: string
+  readonly sameSite?: 'Lax' | 'None' | 'Strict'
+  readonly secure?: boolean
+}
+
+export const setCookie = (response: Response, name: string, value: string, options?: SetCookieOptions): Response => {
+  let cookie = `${name}=${encodeURIComponent(value)}; Path=${options?.path ?? '/'}`
+  if (options?.maxAge !== undefined)
+    cookie += `; Max-Age=${options.maxAge}`
+  if (options?.httpOnly === true)
+    cookie += '; HttpOnly'
+  if (options?.secure === true)
+    cookie += '; Secure'
+  if (options?.sameSite !== undefined)
+    cookie += `; SameSite=${options.sameSite}`
+  response.headers.append('set-cookie', cookie)
+  return response
+}

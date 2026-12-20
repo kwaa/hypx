@@ -27,7 +27,7 @@ export {
   validate,
 } from './extractors.js'
 export type { IntoResponse, MaybePromise } from './response.js'
-export { html, json, redirect, status, text, withHeader } from './response.js'
+export { html, json, redirect, setCookie, status, text, withHeader } from './response.js'
 
 export interface CompiledRouteEntry {
   readonly dispatch: DispatchFn
@@ -68,22 +68,23 @@ export type RouteHandler<
 > = RawHandler<S, P> | Response
 
 export interface Router<S = never> {
-  readonly all: <const P extends string, S2 = S>(path: P, h: RouteHandler<S2, ExtractPathParams<P>>) => Router<S | S2>
+  readonly all: <const P extends string, S2 = S>(path: P, ...args: [...layers: Layer[], handler: RouteHandler<S2, ExtractPathParams<P>>]) => Router<S | S2>
   readonly compileRoutes: () => readonly CompiledRouteEntry[]
-  readonly delete: <const P extends string, S2 = S>(path: P, h: RouteHandler<S2, ExtractPathParams<P>>) => Router<S | S2>
+  readonly delete: <const P extends string, S2 = S>(path: P, ...args: [...layers: Layer[], handler: RouteHandler<S2, ExtractPathParams<P>>]) => Router<S | S2>
   readonly fallback: (h: RouteHandler<S>) => Router<S>
   readonly fetch: (req: Request) => MaybePromise<Response>
-  readonly get: <const P extends string, S2 = S>(path: P, h: RouteHandler<S2, ExtractPathParams<P>>) => Router<S | S2>
-  readonly head: <const P extends string, S2 = S>(path: P, h: RouteHandler<S2, ExtractPathParams<P>>) => Router<S | S2>
+  readonly get: <const P extends string, S2 = S>(path: P, ...args: [...layers: Layer[], handler: RouteHandler<S2, ExtractPathParams<P>>]) => Router<S | S2>
+  readonly head: <const P extends string, S2 = S>(path: P, ...args: [...layers: Layer[], handler: RouteHandler<S2, ExtractPathParams<P>>]) => Router<S | S2>
   readonly layer: (mw: Layer) => Router<S>
   readonly merge: <S2>(other: Router<S2>) => Router<S | S2>
+  readonly methodNotAllowed: (h: RouteHandler<S>) => Router<S>
   readonly nest: <S2>(prefix: string, sub: Router<S2>) => Router<S | S2>
   readonly notFound: (h: RouteHandler<S>) => Router<S>
   readonly onError: (handler: ErrorHandler) => Router<S>
-  readonly options: <const P extends string, S2 = S>(path: P, h: RouteHandler<S2, ExtractPathParams<P>>) => Router<S | S2>
-  readonly patch: <const P extends string, S2 = S>(path: P, h: RouteHandler<S2, ExtractPathParams<P>>) => Router<S | S2>
-  readonly post: <const P extends string, S2 = S>(path: P, h: RouteHandler<S2, ExtractPathParams<P>>) => Router<S | S2>
-  readonly put: <const P extends string, S2 = S>(path: P, h: RouteHandler<S2, ExtractPathParams<P>>) => Router<S | S2>
+  readonly options: <const P extends string, S2 = S>(path: P, ...args: [...layers: Layer[], handler: RouteHandler<S2, ExtractPathParams<P>>]) => Router<S | S2>
+  readonly patch: <const P extends string, S2 = S>(path: P, ...args: [...layers: Layer[], handler: RouteHandler<S2, ExtractPathParams<P>>]) => Router<S | S2>
+  readonly post: <const P extends string, S2 = S>(path: P, ...args: [...layers: Layer[], handler: RouteHandler<S2, ExtractPathParams<P>>]) => Router<S | S2>
+  readonly put: <const P extends string, S2 = S>(path: P, ...args: [...layers: Layer[], handler: RouteHandler<S2, ExtractPathParams<P>>]) => Router<S | S2>
   readonly request: (input: Request | string | URL, init?: RequestInit) => MaybePromise<Response>
   readonly routeLayer: (mw: Layer) => Router<S>
   readonly routes: readonly StoredRoute<S>[]
@@ -115,6 +116,7 @@ interface RouterInternal {
   readonly e?: ErrorHandler
   readonly f?: RouteHandler<never>
   readonly g: readonly Layer[]
+  readonly m?: RouteHandler<never>
 }
 
 type RouterWithInternal<S> = Router<S> & {
@@ -215,6 +217,7 @@ const createRouter = <S>(
   fallbackHandler?: RouteHandler<S>,
   globalLayers: readonly Layer[] = [],
   errorHandler?: ErrorHandler,
+  methodNotAllowedHandler?: RouteHandler<S>,
 ): Router<S> => {
   let compiledTree: RadixRouter<DispatchFn> | undefined
   let compiledList: readonly CompiledRouteEntry[] | undefined
@@ -251,26 +254,34 @@ const createRouter = <S>(
           : undefined,
       })
     }
-    const baseFallback: DispatchFn = fallbackHandler === undefined
-      ? (request) => {
-          const allowed = tree.allowedMethods(slicePath(request.url))
-          if (allowed.length > 0) {
-            if (allowed.includes('GET') && !allowed.includes('HEAD'))
-              allowed.push('HEAD')
-            return status(405, 'Method Not Allowed', {
-              headers: {
-                allow: allowed.join(', '),
-              },
-            })
-          }
-          return defaultNotFound()
-        }
+    const fallbackDispatchInner = fallbackHandler === undefined
+      ? undefined
       : wrapHandler(fallbackHandler, appState)
+    const methodNotAllowedDispatch = methodNotAllowedHandler === undefined
+      ? undefined
+      : wrapHandler(methodNotAllowedHandler, appState)
+    const baseFallback: DispatchFn = async (request) => {
+      const allowed = tree.allowedMethods(slicePath(request.url))
+      if (allowed.length > 0) {
+        if (methodNotAllowedDispatch !== undefined)
+          return methodNotAllowedDispatch(request, EMPTY_PARAMS)
+        if (allowed.includes('GET') && !allowed.includes('HEAD'))
+          allowed.push('HEAD')
+        return status(405, 'Method Not Allowed', {
+          headers: {
+            allow: allowed.join(', '),
+          },
+        })
+      }
+      return fallbackDispatchInner !== undefined
+        ? fallbackDispatchInner(request, EMPTY_PARAMS)
+        : defaultNotFound()
+    }
     const fallbackDispatch = wrapErrorHandler(
       applyLayers(baseFallback, globalLayers, true),
       errorHandler,
     )
-    compiledFallback = fallbackHandler instanceof Response
+    compiledFallback = (fallbackHandler === undefined || fallbackHandler instanceof Response) && methodNotAllowedHandler === undefined
       ? fallbackDispatch
       : withRequestContext(fallbackDispatch, appState)
     compiledList = list
@@ -282,13 +293,14 @@ const createRouter = <S>(
     method: HttpMethod,
     routePath: P,
     h: RouteHandler<S2, ExtractPathParams<P>>,
+    routeLayers: readonly Layer[] = [],
   ): Router<S | S2> =>
     createRouter<S | S2>(
       [
         ...(storedRoutes as readonly StoredRoute<S | S2>[]),
         {
           handler: h as RouteHandler<S | S2>,
-          layers: [],
+          layers: routeLayers,
           method,
           path: routePath,
         },
@@ -297,7 +309,11 @@ const createRouter = <S>(
       fallbackHandler as RouteHandler<S | S2> | undefined,
       globalLayers,
       errorHandler,
+      methodNotAllowedHandler as RouteHandler<S | S2> | undefined,
     )
+
+  const addVerb = (method: HttpMethod) => (path: string, ...args: [...Layer[], RouteHandler<S, Record<string, string>>]): Router<S> =>
+    addRoute(method, path, args[args.length - 1] as RouteHandler<S, Record<string, string>>, args.slice(0, -1) as Layer[])
 
   const fetch = (request: Request): MaybePromise<Response> => {
     const tree = compiledTree ?? ensureCompiled()
@@ -347,17 +363,17 @@ const createRouter = <S>(
         }))
 
   return ({
-    all: (p, h) => addRoute('ALL', p, h),
+    all: addVerb('ALL'),
     compileRoutes: () => {
       ensureCompiled()
       return compiledList!
     },
-    delete: (p, h) => addRoute('DELETE', p, h),
-    fallback: h => createRouter(storedRoutes, appState, h, globalLayers, errorHandler),
+    delete: addVerb('DELETE'),
+    fallback: h => createRouter(storedRoutes, appState, h, globalLayers, errorHandler, methodNotAllowedHandler),
     fetch,
-    get: (p, h) => addRoute('GET', p, h),
-    head: (p, h) => addRoute('HEAD', p, h),
-    layer: mw => createRouter(storedRoutes, appState, fallbackHandler, [mw, ...globalLayers], errorHandler),
+    get: addVerb('GET'),
+    head: addVerb('HEAD'),
+    layer: mw => createRouter(storedRoutes, appState, fallbackHandler, [mw, ...globalLayers], errorHandler, methodNotAllowedHandler),
     merge: <S2>(other: Router<S2>) => {
       const internal = getInternal(other)
       return createRouter<S | S2>(
@@ -369,8 +385,10 @@ const createRouter = <S>(
         (fallbackHandler ?? internal?.f) as RouteHandler<S | S2> | undefined,
         globalLayers,
         errorHandler ?? internal?.e,
+        (methodNotAllowedHandler ?? internal?.m) as RouteHandler<S | S2> | undefined,
       )
     },
+    methodNotAllowed: h => createRouter(storedRoutes, appState, fallbackHandler, globalLayers, errorHandler, h),
     nest: <S2>(prefix: string, sub: Router<S2>) => {
       const internal = getInternal(sub)
       let nextFallback = fallbackHandler as RouteHandler<S | S2> | undefined
@@ -399,14 +417,15 @@ const createRouter = <S>(
         nextFallback,
         globalLayers,
         errorHandler ?? internal?.e,
+        methodNotAllowedHandler as RouteHandler<S | S2> | undefined,
       )
     },
-    notFound: h => createRouter(storedRoutes, appState, h, globalLayers, errorHandler),
-    onError: handlerFn => createRouter(storedRoutes, appState, fallbackHandler, globalLayers, handlerFn),
-    options: (p, h) => addRoute('OPTIONS', p, h),
-    patch: (p, h) => addRoute('PATCH', p, h),
-    post: (p, h) => addRoute('POST', p, h),
-    put: (p, h) => addRoute('PUT', p, h),
+    notFound: h => createRouter(storedRoutes, appState, h, globalLayers, errorHandler, methodNotAllowedHandler),
+    onError: handlerFn => createRouter(storedRoutes, appState, fallbackHandler, globalLayers, handlerFn, methodNotAllowedHandler),
+    options: addVerb('OPTIONS'),
+    patch: addVerb('PATCH'),
+    post: addVerb('POST'),
+    put: addVerb('PUT'),
     request: async (input, init) =>
       fetch(input instanceof Request
         ? input
@@ -420,14 +439,16 @@ const createRouter = <S>(
       fallbackHandler,
       globalLayers,
       errorHandler,
+      methodNotAllowedHandler,
     ),
     [ROUTER_INTERNAL]: {
       e: errorHandler,
       f: fallbackHandler,
       g: globalLayers,
+      m: methodNotAllowedHandler,
     },
     routes: storedRoutes,
-    withState: nextState => createRouter<S>(storedRoutes, nextState, fallbackHandler, globalLayers, errorHandler),
+    withState: nextState => createRouter<S>(storedRoutes, nextState, fallbackHandler, globalLayers, errorHandler, methodNotAllowedHandler),
   }) as Router<S> & { readonly [ROUTER_INTERNAL]: RouterInternal }
 }
 

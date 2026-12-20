@@ -57,7 +57,7 @@ console.log(await response.text())
 
 ## Compose routers
 
-Use `nest()` to mount a subrouter under a prefix. Use `merge()` to combine two routers at the same paths. Use `fallback()` (alias `notFound()`) for requests that match no route. The default fallback returns `405` with an `Allow` header when the path matches under another method, and `404` otherwise.
+Use `nest()` to mount a subrouter under a prefix. Use `merge()` to combine two routers at the same paths. Use `fallback()` (alias `notFound()`) for requests that match no route. When the path matches under another method, the router answers `405` with an `Allow` header instead, even when a custom fallback is set; override that response with `methodNotAllowed()`.
 
 Bind application state with `withState()`. Type the state with `router<AppState>()`. Read it as `ctx.state` in a two-argument handler, or with `state<AppState>(req)` in a one-argument handler. Call `withState()` once, before or after registering handlers.
 

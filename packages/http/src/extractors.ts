@@ -87,18 +87,17 @@ const applySchema = <T>(
   raw: unknown,
   schema: StandardSchemaV1<unknown, T>,
   statusCode: number,
-  label: string,
 ): MaybePromise<T> => {
   const result = schema['~standard'].validate(raw)
   if (result instanceof Promise) {
     return result.then((resolved) => {
       if (resolved.issues !== undefined)
-        throw new Rejection(statusCode, `Invalid ${label}`, resolved.issues)
+        throw new Rejection(statusCode, 'Validation failed', resolved.issues)
       return resolved.value
     })
   }
   if (result.issues !== undefined)
-    throw new Rejection(statusCode, `Invalid ${label}`, result.issues)
+    throw new Rejection(statusCode, 'Validation failed', result.issues)
   return result.value
 }
 
@@ -141,8 +140,8 @@ export function query(req: Request, name?: string): Record<string, string> | str
     : getQueryParam(req.url, name)
 }
 
-export const validate = async <T>(schema: StandardSchemaV1<unknown, T>, value: unknown): Promise<T> =>
-  applySchema(value, schema, 400, 'value')
+export const validate = <T>(schema: StandardSchemaV1<unknown, T>, value: unknown): MaybePromise<T> =>
+  applySchema(value, schema, 400)
 
 export const cookie = (request: Request, name: string): string | undefined => {
   const header = request.headers.get('cookie')
@@ -186,7 +185,7 @@ export const jsonBody: JsonBodyReader = async <T>(request: Request, schema?: Sta
   }
   return schema === undefined
     ? parsed as T
-    : applySchema(parsed, schema, 422, 'JSON body')
+    : applySchema(parsed, schema, 422)
 }
 
 export interface FormBodyReader {
@@ -203,5 +202,5 @@ export const formBody: FormBodyReader = async <T = Record<string, File | string>
     parsed[key] = value
   return schema === undefined
     ? parsed as T
-    : applySchema(parsed, schema, 422, 'form body')
+    : applySchema(parsed, schema, 422)
 }

@@ -2,7 +2,7 @@ import type { MaybePromise, Router } from './index.js'
 
 import { NullProtoObj } from './null-proto.js'
 
-export type BunRouteHandler = ((req: Bun.BunRequest) => MaybePromise<Response>) | Response
+export type BunRouteHandler = ((req: Request & { readonly params: Record<string, string> }) => MaybePromise<Response>) | Response
 
 export type BunRoutesTable = Record<string, Record<string, BunRouteHandler> | Response>
 
@@ -15,6 +15,11 @@ export interface BunServeOptions {
   readonly hostname?: string
   readonly port?: number
   readonly reusePort?: boolean
+}
+
+export interface BunServerLike {
+  readonly port?: number
+  stop: (closeActiveConnections?: boolean) => Promise<void> | void
 }
 
 const EMPTY_PARAMS: Record<string, string> = Object.freeze(new NullProtoObj<Record<string, string>>())
@@ -62,7 +67,7 @@ export const toBunServe = (app: Router<never>): BunServeConfig => {
     }
     const dispatch = entry.dispatch
     // eslint-disable-next-line ts/promise-function-async -- Sync fast path avoids Promise allocation on Bun native routes
-    methodTable[entry.method] = (req: Bun.BunRequest) =>
+    methodTable[entry.method] = (req: Request & { readonly params: Record<string, string> }) =>
       dispatch(req, req.params ?? EMPTY_PARAMS)
   }
 
@@ -72,7 +77,7 @@ export const toBunServe = (app: Router<never>): BunServeConfig => {
   }
 }
 
-export const serve = (app: Router<never>, options?: BunServeOptions): Bun.Server<undefined> => {
+export const serve = (app: Router<never>, options?: BunServeOptions): BunServerLike => {
   if (typeof Bun === 'undefined')
     throw new Error('@hypx/http/bun requires the Bun runtime')
   return Bun.serve({
