@@ -1,8 +1,16 @@
 # Responses
 
-Handlers can return a string or a `Response`. A string becomes a plain `Response` with that body. Use the response helpers when you need a content type or a status.
+Handlers can return more than a string or a `Response`. Anything is converted to one:
 
-- `text(body, init?)` returns a text response.
+- A string becomes a plain `Response` with that body.
+- Plain objects, arrays, numbers, and booleans become JSON (`200`, `application/json; charset=utf-8`).
+- `URLSearchParams`, `Blob`, `FormData`, `ArrayBuffer`, typed arrays, and other `BodyInit` values pass through with the content type the runtime assigns.
+- `null` and `undefined` become an empty `200`.
+
+Use the response helpers when you need a content type or a status.
+
+- `text(body, init?)` returns a text response. With no `init` it sets no content type itself (the runtime's `Response` may add one; pass `init` to force `text/plain; charset=utf-8`).
+- `withHeader(response, name, value)` sets a header on a response in place and returns it, for composing headers in layers.
 - `json(data, init?)` returns a JSON response and sets `application/json; charset=utf-8` unless you set a content type in `init`.
 - `html(body, init?)` returns an HTML response and sets `text/html; charset=utf-8` unless you set a content type in `init`.
 - `status(code, body?, init?)` returns a response with the given status code.

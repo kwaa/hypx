@@ -8,11 +8,11 @@ hero:
     Building blocks
   actions:
     - theme: brand
-      text: Signal
-      link: /signal/
-    - theme: alt
       text: Server
       link: /server/
+    - theme: alt
+      text: Signal
+      link: /signal/
     - theme: alt
       text: GitHub
       link: https://github.com/kwaa/hypx

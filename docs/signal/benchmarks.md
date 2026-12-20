@@ -5,8 +5,13 @@
 | Entry point | Minified | Gzip |
 | --- | ---: | ---: |
 | `@hypx/signal` | 6.2 KB | 2.2 KB |
+| `@hypx/signal/polyfill` | 6.4 KB | 2.3 KB |
+
+Both entries share one implementation chunk; the polyfill entry only adds a thin wrapper that installs `globalThis.Signal`.
 
 ## Run in your browser
+
+The interactive table below needs JavaScript. Without it, run `pnpm bench` in `packages/signal` to reproduce the numbers locally (Node.js or Bun).
 
 <ClientOnly>
   <SignalBench />

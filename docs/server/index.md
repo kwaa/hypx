@@ -10,9 +10,22 @@ pnpm add @hypx/server
 
 Validation accepts any Standard Schema v1 library (such as Zod, Valibot, or ArkType). `@standard-schema/spec` types are bundled in `@hypx/server` and declared as an optional peer dependency, so no extra install is required. See [Handlers and request data](/server/extractors) for schemas.
 
+Requires Bun, or Node.js >= 22 for the Node adapter, in an ESM project (`"type": "module"`). The Node adapter's types need `@types/node`.
+
+## Run it
+
+Save the example below as `app.ts` and execute it:
+
+```sh
+bun run app.ts   # Bun
+# or: tsx app.ts  # Node.js
+```
+
+For the Node adapter, import `serve` from `@hypx/server/node` instead of calling `fetch` yourself; see [Runtime adapters](/server/adapters). Then visit `http://localhost:3000/`.
+
 ## Create a router
 
-Create a router with `router()`. Add a route with `get()` or `post()`. The handler can return a string, a `Response`, or a response helper such as `text()` or `json()`. See [Responses](/server/responses) for the helpers.
+Create a router with `router()`. Add a route with `get()` or `post()`. The handler can return a string, a `Response`, or a response helper such as `text()` or `json()`. Plain values are converted for you: objects, arrays, numbers, and booleans become JSON, `URLSearchParams`/`Blob`/`FormData`/typed arrays/buffers pass through with matching content types, and `null`/`undefined` become an empty 200. See [Responses](/server/responses) for the helpers.
 
 ```ts
 import { json, router, text } from '@hypx/server'
@@ -25,7 +38,7 @@ const response = await app.fetch(new Request('http://localhost/health'))
 console.log(response.status)
 ```
 
-A handler with one parameter receives the `Request`. A handler with two parameters also receives a context with `params`, `req`, and `state`. For tests, `app.request('/path', init)` builds the `Request` against a dummy base URL and calls `fetch` for you. Use `onError()` to handle errors thrown by handlers and layers; any thrown `Rejection` (including schema failures) returns its response directly and bypasses `onError`.
+A handler with one parameter receives the `Request`. A handler with two parameters also receives a context with `params`, `req`, and `state`. For tests, `app.request('/path', init)` builds the `Request` against `http://localhost` and calls `fetch` for you. Use `onError()` to handle errors thrown by handlers and layers; any thrown `Rejection` (including schema failures) returns its response directly and bypasses `onError`.
 
 ```ts
 import { router, text } from '@hypx/server'
@@ -39,7 +52,7 @@ console.log(await response.text())
 
 ## Route paths
 
-A path segment that starts with `:` captures one segment. A segment that starts with `*` captures the rest of the path. You can also write `{name}` and `{*name}`. Captured values are percent-decoded (`%20` becomes a space, `%2F` becomes `/`); malformed escapes are left as-is, and `+` stays a literal plus in paths. Register each method directly on the router:
+A path segment that starts with `:` captures one segment. A segment that starts with `*` captures the rest of the path. You can also write `{name}` and `{*name}`. Captured values are percent-decoded (`%20` becomes a space, `%2F` becomes `/`); malformed escapes are left as-is, and `+` stays a literal plus in paths. Paths match exactly: no trailing-slash normalization and case-sensitive, so `/a/` does not match `/a`. Register each method directly on the router: `.get`, `.post`, `.put`, `.patch`, `.delete`, `.head`, `.options`, and `.all(path, …)` for every method:
 
 ```ts
 import { router, text } from '@hypx/server'

@@ -18,12 +18,12 @@ console.log(await response.json())
 Access request data with these helpers:
 
 - `param(req, 'id')` reads a route parameter by name, or `undefined` when the route has no such parameter.
-- `query(req)` returns every query parameter as a record. `query(req, 'key')` returns one value (the first occurrence), or `undefined` when the key is missing.
+- `query(req)` returns every query parameter as a record. `query(req, 'key')` returns one value (the first occurrence), or `undefined` when the key is missing. When a key repeats (`?a=1&a=2`), the record form keeps the *last* value (`{ a: '2' }`) while the single-key form returns the *first* (`'1'`): repeated keys lose data in the record form. In query strings `+` decodes to a space (unlike paths, where it stays a literal plus).
 - `jsonBody(req)` parses the JSON body. `jsonBody<T>(req)` types the result (an unchecked cast, no runtime check; prefer `jsonBody(req, schema)` for untrusted input). `jsonBody(req, schema)` validates the parsed value.
 - `textBody(req)` returns the body as a string.
-- `formBody(req)` parses a form body. `formBody<T>(req)` types the result (an unchecked cast; prefer `formBody(req, schema)` for untrusted input). `formBody(req, schema)` validates the parsed value.
-- `cookie(req, 'name')` returns one cookie value from the `Cookie` header, percent-decoded, or `undefined` when missing. Pair it with `setCookie(response, name, value, options?)` from `@hypx/server` to write cookies (values are percent-encoded on write).
-- `state<S>(req)` returns the application state bound with `withState()`, for one-argument handlers. Two-argument handlers read `ctx.state` instead.
+- `formBody(req)` parses a form body (`application/x-www-form-urlencoded` and `multipart/form-data` both work). A malformed form body throws a `Rejection` with status `400` (`Invalid form body`), like `jsonBody`. `formBody<T>(req)` types the result (an unchecked cast; prefer `formBody(req, schema)` for untrusted input). `formBody(req, schema)` validates the parsed value.
+- `cookie(req, 'name')` returns one cookie value from the `Cookie` header, percent-decoded, or `undefined` when missing. Pair it with `setCookie(response, name, value, options?)` from `@hypx/server` to write cookies (values are percent-encoded on write). `options` accepts `domain`, `expires` (a `Date`), `httpOnly`, `maxAge`, `path` (default `/`), `sameSite` (`'Lax' | 'None' | 'Strict'`), and `secure`.
+- `state<S>(req)` returns the application state bound with `withState()`, for one-argument handlers (it returns `undefined` when no state was bound). Two-argument handlers read `ctx.state` instead.
 - Headers are on the request itself: `req.headers.get('x-client')`.
 
 Body readers (`jsonBody`, `textBody`, `formBody`) run in the order you call them, so an auth check can short-circuit before the body is parsed. Each reader throws a `Rejection` when the body was already read.
@@ -83,6 +83,7 @@ console.log(await response.text())
 Invalid input gives these responses.
 
 - A body that is not valid JSON: `400` with the message `Invalid JSON body`.
+- A malformed form body: `400` with the message `Invalid form body`.
 - A JSON or form body that fails schema validation: `422`.
 - Data that fails `validate()`: `400`.
 
@@ -129,7 +130,7 @@ console.log(await response.json())
 
 ## Request extensions
 
-Create a key with `createExtension<T>()`. Store a value on a request with `setExtension()`. Read it anywhere with `getExtension()`.
+Create a key with `createExtension<T>()`. Store a value on a request with `setExtension()`. Read it anywhere with `getExtension()`. The name is only a label for debugging: each `createExtension()` call mints a distinct key, so two keys created with the same name are not interchangeable. Keep the returned key in a variable (or export it) and reuse it.
 
 ```ts
 import { createExtension, getExtension, json, router, setExtension } from '@hypx/server'

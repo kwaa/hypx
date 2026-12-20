@@ -10,7 +10,7 @@
 
 ## HTTP throughput
 
-Measured on a single machine with `oha -c 64` against three classic endpoints (`GET /`, `GET /id/:id?name=bun`, `POST /json`).
+Measured on a single machine with `oha -c 64` against three classic endpoints (`GET /`, `GET /id/:id?name=bun`, `POST /json`): a text response, a route that reads its `:id` param and `name` query value, and a handler that parses a JSON request body. Absolute numbers vary with hardware and runtime version; the relative ordering is the signal.
 
 ### Bun
 

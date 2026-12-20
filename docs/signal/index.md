@@ -8,6 +8,8 @@
 pnpm add @hypx/signal
 ```
 
+Requires an ESM project (`"type": "module"`); runs in browsers, Node.js, Bun, and Deno.
+
 ## State and Computed
 
 ```ts
@@ -26,7 +28,7 @@ A computed value does not run until you read it. It runs again only when a depen
 
 ## Options
 
-Pass an options object as the second argument to `Signal.State` or `Signal.Computed`. The `equals` option replaces the default `Object.is` comparison. The `Signal.subtle.watched` and `Signal.subtle.unwatched` symbol-keyed callbacks run when the first watcher connects upstream and when the last watcher disconnects.
+Pass an options object as the second argument to `Signal.State` or `Signal.Computed`. The `equals` option replaces the default `Object.is` comparison. The `watched` and `unwatched` callbacks run when the first watcher connects upstream and when the last watcher disconnects; pass them either as plain `watched:`/`unwatched:` properties or under the `Signal.subtle.watched` / `Signal.subtle.unwatched` symbol keys.
 
 ```ts
 import { Signal } from '@hypx/signal'
@@ -96,6 +98,8 @@ console.log(Signal.subtle.introspectSources(sum))
 console.log(Signal.subtle.introspectSinks(first))
 ```
 
+`Signal.isState(value)` and `Signal.isComputed(value)` are type guards for values of unknown type. Both entry points also export `State`, `Computed`, and `Watcher` as named exports if you prefer them over the `Signal` namespace.
+
 ## Polyfill entry point
 
-Importing `@hypx/signal/polyfill` instead of `@hypx/signal` additionally assigns the namespace to `globalThis.Signal` on import, unless a native implementation is already present. Named exports are identical.
+Importing `@hypx/signal/polyfill` instead of `@hypx/signal` additionally assigns the namespace to `globalThis.Signal` on import, unless a native implementation is already present. Both entries share one implementation: the classes are the same objects in either entry, so mixing imports is safe.

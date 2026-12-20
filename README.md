@@ -4,7 +4,7 @@
 
 Hypersonic, lightweight TypeScript building blocks.
 
-[Documentation](docs/index.md)
+[Documentation](https://hypx.writable.stream) · [Source docs](docs/index.md)
 
 </div>
 
@@ -19,6 +19,25 @@ Hypersonic, lightweight TypeScript building blocks.
 | --- | --- | ---: |
 | [`@hypx/signal`](docs/signal/index.md) | TC39 Signals polyfill built on alien-signals: fast and conformant | ~2.2 KB |
 | [`@hypx/server`](docs/server/index.md) | Composable Web Standards HTTP server with Bun and Node adapters | ~4.2 KB |
+
+## Quickstart
+
+```sh
+pnpm add @hypx/server @hypx/signal
+```
+
+```ts
+import { router, text } from '@hypx/server'
+import { serve } from '@hypx/server/bun' // or '@hypx/server/node' on Node.js
+
+const app = router().get('/', () => text('Hi'))
+
+serve(app, { port: 3000 })
+```
+
+```sh
+bun run app.ts   # Bun, or tsx app.ts on Node.js
+```
 
 ## License
 
