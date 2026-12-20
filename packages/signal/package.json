@@ -1,0 +1,40 @@
+{
+  "name": "@hypx/signal",
+  "type": "module",
+  "version": "0.0.0",
+  "sideEffects": [
+    "./dist/polyfill.js",
+    "./src/polyfill.ts"
+  ],
+  "exports": {
+    ".": "./src/index.ts",
+    "./polyfill": "./src/polyfill.ts",
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "./polyfill": {
+        "types": "./dist/polyfill.d.ts",
+        "default": "./dist/polyfill.js"
+      },
+      "./package.json": "./package.json"
+    }
+  },
+  "scripts": {
+    "bench": "tsx bench/reactivity.ts",
+    "bench:bun": "bun bench/reactivity.ts",
+    "build": "tsdown",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "alien-signals": "catalog:",
+    "mitata": "catalog:",
+    "signal-polyfill": "catalog:",
+    "tsdown": "catalog:",
+    "vitest": "catalog:"
+  }
+}

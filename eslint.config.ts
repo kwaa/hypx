@@ -2,6 +2,11 @@ import { GLOB_MARKDOWN_CODE } from '@antfu/eslint-config'
 import { defineConfig } from '@moeru/eslint-config'
 
 export default defineConfig({
+  ignores: [
+    'packages/*/README.md/**',
+    // Vendored TC39 signal-polyfill conformance suite, kept verbatim (imports only)
+    'packages/signal/test/polyfill-conformance/**',
+  ],
   pnpm: true,
   vue: true,
 })

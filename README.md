@@ -2,25 +2,24 @@
 
 # hypx
 
-🚀💨 Hypersonic, lightweight TypeScript building blocks.
+Hypersonic, lightweight TypeScript building blocks.
 
-[Documentation](https://github.com/kwaa/hypx) | [Getting started](https://github.com/kwaa/hypx/blob/main/docs/getting-started.md)
+[Documentation](docs/index.md)
 
 </div>
 
-## Development
+- **Tiny**: every package is a few kilobytes gzipped with zero runtime dependencies.
+- **Fast**: tuned for V8 and JavaScriptCore hot paths without framework overhead.
+- **Web Standards**: pure ESM, ESNext, and standard `Request` / `Response` APIs.
+- **Type-safe**: end-to-end TypeScript inference out of the box.
 
-This repository is a pnpm workspace. The documentation site lives in `docs`.
+## Packages
 
-```sh
-pnpm install
-pnpm build
-pnpm typecheck
-pnpm lint
-pnpm test
-pnpm dev
-```
+| Package | Description | Size (gzip) |
+| --- | --- | ---: |
+| [`@hypx/signal`](docs/signal/index.md) | TC39 Signals polyfill built on alien-signals: fast and conformant | ~2.2 KB |
+| [`@hypx/http`](docs/http/index.md) | Composable Web Standards HTTP router with Bun and Node adapters | ~3.5 KB |
 
 ## License
 
-MIT
+[MIT](LICENSE.md)

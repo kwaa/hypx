@@ -1,21 +1,30 @@
 ---
 layout: home
 hero:
-  name: hypx
-  text: Hypersonic TypeScript building blocks
-  tagline: Lightweight TypeScript building blocks.
+  name: Hypersonic
+  text: |
+    Lightweight
+    TypeScript
+    Building blocks
   actions:
     - theme: brand
-      text: Get Started
-      link: /getting-started
+      text: Signal
+      link: /signal/
     - theme: alt
-      text: View on GitHub
+      text: HTTP
+      link: /http/
+    - theme: alt
+      text: GitHub
       link: https://github.com/kwaa/hypx
 features:
-  - title: Lightweight
-    details: Small, tree-shakeable TypeScript building blocks.
-  - title: Type-safe
-    details: Typed from end to end, following modern TypeScript best practices.
-  - title: Standards first
-    details: ESM and standard JavaScript and Web APIs.
+  - title: '@hypx/signal'
+    details: A fast, conformant TC39 Signals polyfill built on alien-signals (~2.2 KB gzip) with State, Computed, and subtle Watcher APIs.
+    link: /signal/
+  - title: '@hypx/http'
+    details: Composable Web Standards HTTP router (~3.5 KB gzip) with typed extractors, Standard Schema validation, and Bun & Node adapters.
+    link: /http/
+  - title: Tiny footprints
+    details: Every package is a few KB gzipped. @hypx/signal builds on alien-signals and @hypx/http bundles cors-edge for CORS; both dependencies are inlined into the published builds.
+  - title: Web Standards first
+    details: Built directly on Request, Response, and modern ESNext primitives across Bun, Node.js, and browsers.
 ---

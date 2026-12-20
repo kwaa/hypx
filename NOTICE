@@ -1,0 +1,40 @@
+NOTICE
+
+Hypx references algorithms, designs, and benchmark workloads from the following open-source projects:
+
+- alien-signals (https://github.com/stackblitz/alien-signals)
+  License: MIT
+  Provides the reactive system (`alien-signals/system`) under `@hypx/signal`;
+  it is a devDependency whose code is bundled into the published builds, so consumers need no extra install.
+
+- js-reactivity-benchmark (https://github.com/transitive-bullshit/js-reactivity-benchmark)
+  License: MIT
+  Used as a reference for the reactivity benchmark workloads (Kairo, cellx, $mol_wire) in `packages/signal/bench`.
+
+- TC39 Signals Proposal (https://github.com/tc39/proposal-signals)
+  Used as the API and semantic reference for `@hypx/signal/polyfill`.
+
+- signal-polyfill (https://github.com/proposal-signals/signal-polyfill)
+  License: MIT
+  Its conformance test suite is vendored under `packages/signal/test/polyfill-conformance`
+  (imports adjusted only); known failures are marked `it.fails` pending triage.
+
+- Axum (https://github.com/tokio-rs/axum) & matchit (https://github.com/ibraheemdev/matchit)
+  License: MIT / BSD-3-Clause
+  Used as design references for composable routers, typed state, layers, extractors, and compressed-prefix radix routing in `@hypx/http`.
+
+- Hono (https://github.com/honojs/hono), @hono/node-server (https://github.com/honojs/node-server), Elysia (https://github.com/elysiajs/elysia), h3 (https://github.com/h3js/h3) & rou3 (https://github.com/h3js/rou3)
+  License: MIT
+  Used as routing ergonomics, lazy Node `Response` proxy pattern, and performance benchmark references for `@hypx/http`.
+
+- bun-http-framework-benchmark (https://github.com/SaltyAom/bun-http-framework-benchmark) & uWebSockets.js (https://github.com/uNetworking/uWebSockets.js)
+  License: MIT / Apache-2.0
+  Used as references for HTTP load benchmark workloads in `packages/http/bench`.
+
+- null-prototype-object (https://github.com/kikobeats/null-prototype-object)
+  License: MIT
+  Used as the design reference for fast-mode null-prototype object allocation (`NullProtoObj`) in `@hypx/http`.
+
+- cors-edge (https://github.com/sagarpreet-chadha/cors-edge)
+  License: MIT
+  Bundled in `@hypx/http/cors` for Web Standards CORS handling.

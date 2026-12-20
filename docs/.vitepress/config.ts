@@ -16,7 +16,7 @@ export default defineConfig({
         explicitTrigger: false,
         twoslashOptions: {
           compilerOptions: {
-            types: ['node'],
+            types: ['bun', 'node'],
           },
         },
       }),
@@ -45,16 +45,31 @@ export default defineConfig({
       message: 'Released under the MIT License.',
     },
     nav: [
-      { link: '/getting-started', text: 'Docs' },
-      { link: 'https://github.com/kwaa/hypx', text: 'GitHub' },
+      { link: '/signal/', text: 'Signal' },
+      { link: '/http/', text: 'HTTP' },
     ],
     search: { provider: 'local' },
     sidebar: [
       {
+        collapsed: false,
         items: [
-          { link: '/getting-started', text: 'Getting Started' },
+          { link: '/signal/', text: 'Overview' },
+          { link: '/signal/polyfill', text: 'TC39 Polyfill' },
+          { link: '/signal/benchmarks', text: 'Benchmarks' },
         ],
-        text: 'Guide',
+        text: 'Signal',
+      },
+      {
+        collapsed: false,
+        items: [
+          { link: '/http/', text: 'Overview' },
+          { link: '/http/extractors', text: 'Extractors & Validation' },
+          { link: '/http/layers', text: 'Preset Layers' },
+          { link: '/http/responses', text: 'Responses' },
+          { link: '/http/adapters', text: 'Runtime Adapters' },
+          { link: '/http/benchmarks', text: 'Benchmarks' },
+        ],
+        text: 'HTTP',
       },
     ],
     socialLinks: [

@@ -10,14 +10,16 @@
     "dev": "pnpm -rF @hypx/docs dev",
     "lint": "moeru-lint --flag unstable_native_nodejs_ts_config",
     "prepare": "skills sync -y -a claude-code",
+    "size": "tsx scripts/size.ts",
     "test": "pnpm -r test",
-    "typecheck": "tsrs -p tsconfig.node.json"
+    "typecheck": "tsrs -p tsconfig.lib.json && tsrs -p tsconfig.node.json && tsrs -p tsconfig.bun.json"
   },
   "devDependencies": {
     "@antfu/eslint-config": "catalog:",
     "@kwaa/skills": "catalog:",
     "@moeru/eslint-config": "catalog:",
     "@moeru/tsconfig": "catalog:",
+    "@types/bun": "catalog:",
     "@types/node": "catalog:",
     "@vitest/coverage-v8": "catalog:",
     "@vitest/ui": "catalog:",

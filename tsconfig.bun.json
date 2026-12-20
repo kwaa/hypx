@@ -1,0 +1,12 @@
+{
+  "extends": "@moeru/tsconfig/node.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.bun.tsbuildinfo",
+    "types": ["bun"]
+  },
+  "include": [
+    "packages/*/src/bun.ts",
+    "packages/*/test/bun.test.ts",
+    "packages/*/bench/**/*.ts"
+  ]
+}

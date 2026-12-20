@@ -1,0 +1,103 @@
+{
+  "name": "@hypx/http",
+  "type": "module",
+  "version": "0.0.0",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./auth": "./src/layers/auth.ts",
+    "./body-limit": "./src/layers/body-limit.ts",
+    "./bun": "./src/bun.ts",
+    "./compress": "./src/layers/compress.ts",
+    "./cors": "./src/layers/cors.ts",
+    "./etag": "./src/layers/etag.ts",
+    "./logger": "./src/layers/logger.ts",
+    "./node": "./src/node.ts",
+    "./request-id": "./src/layers/request-id.ts",
+    "./secure-headers": "./src/layers/secure-headers.ts",
+    "./timeout": "./src/layers/timeout.ts",
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "./auth": {
+        "types": "./dist/layers/auth.d.ts",
+        "default": "./dist/layers/auth.js"
+      },
+      "./body-limit": {
+        "types": "./dist/layers/body-limit.d.ts",
+        "default": "./dist/layers/body-limit.js"
+      },
+      "./bun": {
+        "types": "./dist/bun.d.ts",
+        "default": "./dist/bun.js"
+      },
+      "./compress": {
+        "types": "./dist/layers/compress.d.ts",
+        "default": "./dist/layers/compress.js"
+      },
+      "./cors": {
+        "types": "./dist/layers/cors.d.ts",
+        "default": "./dist/layers/cors.js"
+      },
+      "./etag": {
+        "types": "./dist/layers/etag.d.ts",
+        "default": "./dist/layers/etag.js"
+      },
+      "./logger": {
+        "types": "./dist/layers/logger.d.ts",
+        "default": "./dist/layers/logger.js"
+      },
+      "./node": {
+        "types": "./dist/node.d.ts",
+        "default": "./dist/node.js"
+      },
+      "./request-id": {
+        "types": "./dist/layers/request-id.d.ts",
+        "default": "./dist/layers/request-id.js"
+      },
+      "./secure-headers": {
+        "types": "./dist/layers/secure-headers.d.ts",
+        "default": "./dist/layers/secure-headers.js"
+      },
+      "./timeout": {
+        "types": "./dist/layers/timeout.d.ts",
+        "default": "./dist/layers/timeout.js"
+      },
+      "./package.json": "./package.json"
+    }
+  },
+  "scripts": {
+    "bench": "tsx bench/http.ts",
+    "bench:bun": "bun bench/http.ts",
+    "bench:load": "bun bench/load.ts",
+    "build": "tsdown",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "@standard-schema/spec": "^1.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@standard-schema/spec": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@elysiajs/node": "catalog:",
+    "@hono/node-server": "catalog:",
+    "@standard-schema/spec": "catalog:",
+    "cors-edge": "catalog:",
+    "elysia": "catalog:",
+    "h3": "catalog:",
+    "hono": "catalog:",
+    "mitata": "catalog:",
+    "rou3": "catalog:",
+    "tsdown": "catalog:",
+    "uWebSockets.js": "catalog:",
+    "vitest": "catalog:"
+  }
+}
