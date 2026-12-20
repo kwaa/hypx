@@ -63,7 +63,7 @@ export default defineConfig({
         collapsed: false,
         items: [
           { link: '/http/', text: 'Overview' },
-          { link: '/http/extractors', text: 'Extractors & Validation' },
+          { link: '/http/extractors', text: 'Handlers & Request Data' },
           { link: '/http/layers', text: 'Preset Layers' },
           { link: '/http/responses', text: 'Responses' },
           { link: '/http/adapters', text: 'Runtime Adapters' },

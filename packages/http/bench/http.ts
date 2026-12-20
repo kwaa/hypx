@@ -14,7 +14,7 @@ import { addRoute, createRouter, findRoute } from 'rou3'
 
 // Benchmarks measure the built output, not the sources.
 /* eslint-disable antfu/no-import-dist */
-import { handler, json, jsonBody, path, query, router, text } from '../dist/index.js'
+import { json, jsonBody, query, router, text } from '../dist/index.js'
 /* eslint-enable antfu/no-import-dist */
 
 type FetchFn = (request: Request) => Promise<Response> | Response
@@ -82,27 +82,11 @@ const workloads: Workload[] = [
 
 const hypxApp = router()
   .get('/', () => text('Hi'))
-  .get('/id/:id', handler(
-    [
-      path<{ id: string }>(),
-      query<{ name: string }>(),
-    ],
-    ([p, q]) => text(`${p.id}:${q.name}`, {
-      headers: { 'x-powered-by': 'benchmark' },
-    }),
-  ))
-  .post('/json', handler(
-    [
-      jsonBody<{ count: number, hello: string }>(),
-    ],
-    ([body]) => json(body),
-  ))
-  .get('/api/v1/users/:id/posts/:postId', handler(
-    [
-      path<{ id: string, postId: string }>(),
-    ],
-    ([p]) => text(`${p.id}:${p.postId}`),
-  ))
+  .get('/id/:id', (_req, ctx) => text(`${ctx.params.id}:${query(_req, 'name')}`, {
+    headers: { 'x-powered-by': 'benchmark' },
+  }))
+  .post('/json', async req => json(await jsonBody<{ count: number, hello: string }>(req)))
+  .get('/api/v1/users/:id/posts/:postId', (_req, ctx) => text(`${ctx.params.id}:${ctx.params.postId}`))
 
 const hypxLayered = router()
   .get('/layered', () => text('Hi'))

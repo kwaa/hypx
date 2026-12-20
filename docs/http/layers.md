@@ -48,13 +48,13 @@ console.log(res.headers.get('content-encoding'))
 Provides `bearerAuth()` and `basicAuth()` with constant-time comparison and typed request extensions (`authTokenKey`, `authUserKey`).
 
 ```ts
-import { extension, handler, json, router } from '@hypx/http'
+import { getExtension, json, router } from '@hypx/http'
 import { authTokenKey, bearerAuth } from '@hypx/http/auth'
 
 const app = router()
-  .get('/me', handler([
-    extension(authTokenKey),
-  ], ([token]) => json({ token })))
+  .get('/me', req => json({
+    token: getExtension(req, authTokenKey)
+  }))
   .routeLayer(bearerAuth({ realm: 'api', token: 'secret' }))
 
 const res = await app.fetch(new Request('http://localhost/me', {
@@ -66,15 +66,13 @@ console.log(await res.json())
 ## Logger, Request ID & Timeout
 
 ```ts
-import { extension, handler, router, text } from '@hypx/http'
+import { getExtension, router, text } from '@hypx/http'
 import { logger } from '@hypx/http/logger'
 import { requestId, requestIdKey } from '@hypx/http/request-id'
 import { timeout } from '@hypx/http/timeout'
 
 const app = router()
-  .get('/hello', handler([
-    extension(requestIdKey),
-  ], ([id]) => text(id ?? '')))
+  .get('/hello', req => text(getExtension(req, requestIdKey) ?? ''))
   .layer(timeout(5000))
   .layer(requestId())
   .layer(logger())

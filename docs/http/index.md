@@ -8,7 +8,7 @@
 pnpm add @hypx/http
 ```
 
-Validation accepts any Standard Schema v1 library (such as Zod, Valibot, or ArkType). `@standard-schema/spec` types are bundled in `@hypx/http` and declared as an optional peer dependency, so no extra install is required. See [Extractors and validation](/http/extractors) for schemas.
+Validation accepts any Standard Schema v1 library (such as Zod, Valibot, or ArkType). `@standard-schema/spec` types are bundled in `@hypx/http` and declared as an optional peer dependency, so no extra install is required. See [Handlers and request data](/http/extractors) for schemas.
 
 ## Create a router
 
@@ -42,11 +42,9 @@ console.log(await response.text())
 A path segment that starts with `:` captures one segment. A segment that starts with `*` captures the rest of the path. You can also write `{name}` and `{*name}`. Register each method directly on the router:
 
 ```ts
-import { handler, path, router, text } from '@hypx/http'
+import { router, text } from '@hypx/http'
 
-const item = handler([
-  path<{ id: string }>()
-], ([params]) => text(params.id))
+const item = (_req: Request, ctx: { params: { id: string } }) => text(ctx.params.id)
 
 const app = router()
   .get('/items/:id', item)
@@ -61,24 +59,17 @@ console.log(await response.text())
 
 Use `nest()` to mount a subrouter under a prefix. Use `merge()` to combine two routers at the same paths. Use `fallback()` (alias `notFound()`) for requests that match no route. The default fallback returns `405` with an `Allow` header when the path matches under another method, and `404` otherwise.
 
-Bind application state with `withState()`. Type the state with `router<AppState>()`. Read it in `handler()` with `state<AppState>()`, or as `ctx.state` in a raw handler. Call `withState()` once, before or after registering handlers; handlers registered afterwards see the bound state as `ctx.state`.
+Bind application state with `withState()`. Type the state with `router<AppState>()`. Read it as `ctx.state` in a two-argument handler, or with `state<AppState>(req)` in a one-argument handler. Call `withState()` once, before or after registering handlers.
 
 ```ts
-import { handler, json, path, router, state } from '@hypx/http'
+import { json, router } from '@hypx/http'
 
 interface AppState {
   prefix: string
 }
 
-const getItem = handler(
-  [
-    path<{ id: string }>(),
-    state<AppState>()
-  ],
-  ([params, appState]) => json({ item: `${appState.prefix}:${params.id}` }),
-)
-
-const items = router<AppState>().get('/:id', getItem)
+const items = router<AppState>()
+  .get('/:id', (_req, ctx) => json({ item: `${ctx.state.prefix}:${ctx.params.id}` }))
 const extra = router<AppState>().get('/ping', () => 'pong')
 
 const app = router<AppState>()

@@ -1,6 +1,6 @@
 import type { Layer } from '../index.js'
 
-import { copyExtensions } from '../extractors.js'
+import { copyExtensions, getRequestContext, registerRequestContext } from '../extractors.js'
 
 export interface BodyLimitOptions {
   readonly maxSize: number
@@ -57,6 +57,9 @@ export const bodyLimit = (options: BodyLimitOptions): Layer => {
       method: req.method,
     })
     copyExtensions(req, bufferedReq)
+    const context = getRequestContext(req)
+    if (context !== undefined)
+      registerRequestContext(bufferedReq, context.params, context.state)
     return next(bufferedReq)
   }
 }

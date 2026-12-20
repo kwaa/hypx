@@ -21,7 +21,7 @@ const response = await app.fetch(new Request('http://localhost/'))
 
 ## Documentation
 
-See the [`@hypx/http` guide](../../docs/http/index.md) for routing, extractors, validation, composition, response helpers, the Bun and Node adapters, and benchmarks.
+See the [`@hypx/http` guide](../../docs/http/index.md) for routing, request data and validation, composition, response helpers, the Bun and Node adapters, and benchmarks.
 
 ## License
 

@@ -18,12 +18,10 @@ const runChild = async (name: string): Promise<void> => {
   const startedAt = performance.now()
   let handle: Handler
   if (name === 'hypx') {
-    const { handler, json, jsonBody, router, text } = await import('../dist/index.js')
+    const { json, jsonBody, router, text } = await import('../dist/index.js')
     handle = router()
       .get('/', () => text('Hi'))
-      .post('/json', handler([
-        jsonBody(),
-      ], ([body]) => json(body)))
+      .post('/json', async req => json(await jsonBody(req)))
       .get('/id/:id', (_req, ctx) => text(`${ctx.params.id} ${new URL(_req.url).searchParams.get('name')}`))
       .fetch
   }

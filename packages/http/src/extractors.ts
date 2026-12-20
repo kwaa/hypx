@@ -62,17 +62,6 @@ export interface ExtractionContext<
   readonly state: S
 }
 
-export interface Extractor<out Output, in S = never> {
-  readonly extract: (ctx: ExtractionContext<S>) => MaybePromise<Output>
-}
-
-export type ExtractOutputs<T extends readonly Extractor<unknown, never>[]> = {
-  [K in keyof T]: T[K] extends Extractor<infer O, never> ? O : never
-}
-
-export type ExtractState<T extends readonly Extractor<unknown, never>[]>
-  = T[number] extends Extractor<unknown, infer S> ? S : never
-
 export class Rejection extends Error {
   readonly issues?: readonly StandardSchemaV1.Issue[]
   readonly status: number
@@ -113,156 +102,106 @@ const applySchema = <T>(
   return result.value
 }
 
-export const req = (): Extractor<Request> => ({
-  extract: ctx => ctx.req,
-})
-
-export const headers = (): Extractor<Headers> => ({
-  extract: ctx => ctx.req.headers,
-})
-
-export const state = <S>(): Extractor<S, S> => ({
-  extract: ctx => ctx.state,
-})
-
-export interface JsonBodyExtractor {
-  (): Extractor<unknown>
-  <T>(): Extractor<T>
-  <T>(schema: StandardSchemaV1<unknown, T>): Extractor<T>
-}
-
-export interface PathExtractor {
-  (): Extractor<Record<string, string>>
-  (key: string): Extractor<string>
-  <T>(): Extractor<T>
-  <T>(schema: StandardSchemaV1<unknown, T>): Extractor<T>
-}
-
-export interface QueryExtractor {
-  (): Extractor<Record<string, string>>
-  (key: string): Extractor<string | undefined>
-  <T>(): Extractor<T>
-  <T>(schema: StandardSchemaV1<unknown, T>): Extractor<T>
-}
-
-export const extension = <T>(key: ExtensionKey<T>): Extractor<T | undefined> => ({
-  extract: ctx => getExtension(ctx.req, key),
-})
-
 const assertBodyUnused = (request: Request): void => {
   if (request.bodyUsed)
     throw new Rejection(400, 'Request body already read')
 }
 
-/* eslint-disable ts/promise-function-async -- Sync fast path avoids allocating Promises when extractors resolve synchronously */
-export const path: PathExtractor = <T = Record<string, string>>(
-  schemaOrKey?: StandardSchemaV1<unknown, T> | string,
-): Extractor<T> => {
-  if (typeof schemaOrKey === 'string') {
-    return {
-      extract: (ctx) => {
-        const value = ctx.params[schemaOrKey] as string | undefined
-        if (value === undefined) {
-          throw new Error(
-            `Unknown path param "${schemaOrKey}". Available: ${Object.keys(ctx.params).join(', ')}`,
-          )
-        }
-        return value as T
-      },
-    }
-  }
-  return {
-    extract: ctx =>
-      schemaOrKey === undefined
-        ? ctx.params as T
-        : applySchema(ctx.params, schemaOrKey, 400, 'path parameters'),
-  }
+interface RequestContext {
+  params: Record<string, string>
+  state: unknown
 }
 
-export const query: QueryExtractor = <T = Record<string, string>>(
-  schemaOrKey?: StandardSchemaV1<unknown, T> | string,
-): Extractor<T> => {
-  if (typeof schemaOrKey === 'string') {
-    return {
-      extract: ctx => getQueryParam(ctx.req.url, schemaOrKey) as T,
-    }
-  }
-  return {
-    extract: (ctx) => {
-      const parsed = parseQuery(ctx.req.url)
-      return schemaOrKey === undefined
-        ? parsed as T
-        : applySchema(parsed, schemaOrKey, 400, 'query parameters')
-    },
-  }
+const requestContexts = new WeakMap<Request, RequestContext>()
+
+export const registerRequestContext = (request: Request, params: Record<string, string>, state: unknown): void => {
+  requestContexts.set(request, { params, state })
 }
 
-export const cookie = (name: string): Extractor<string | undefined> => ({
-  extract: (ctx) => {
-    const header = ctx.req.headers.get('cookie')
-    if (header === null)
-      return undefined
-    for (const part of header.split(';')) {
-      const eq = part.indexOf('=')
-      if (eq === -1)
-        continue
-      if (part.slice(0, eq).trim() === name) {
-        const raw = part.slice(eq + 1).trim()
-        try {
-          return decodeURIComponent(raw)
-        }
-        catch {
-          return raw
-        }
+export const getRequestContext = (request: Request): RequestContext | undefined =>
+  requestContexts.get(request)
+
+export const param = (request: Request, name: string): string | undefined =>
+  requestContexts.get(request)?.params[name]
+
+export const state = <S>(request: Request): S =>
+  requestContexts.get(request)?.state as S
+
+export interface QueryReader {
+  (req: Request): Record<string, string>
+  (req: Request, name: string): string | undefined
+}
+
+export function query(req: Request): Record<string, string>
+export function query(req: Request, name: string): string | undefined
+// eslint-disable-next-line prefer-arrow/prefer-arrow-functions -- overload implementations require a function declaration
+export function query(req: Request, name?: string): Record<string, string> | string | undefined {
+  return name === undefined
+    ? parseQuery(req.url)
+    : getQueryParam(req.url, name)
+}
+
+export const validate = async <T>(schema: StandardSchemaV1<unknown, T>, value: unknown): Promise<T> =>
+  applySchema(value, schema, 400, 'value')
+
+export const cookie = (request: Request, name: string): string | undefined => {
+  const header = request.headers.get('cookie')
+  if (header === null)
+    return undefined
+  for (const part of header.split(';')) {
+    const eq = part.indexOf('=')
+    if (eq === -1)
+      continue
+    if (part.slice(0, eq).trim() === name) {
+      const raw = part.slice(eq + 1).trim()
+      try {
+        return decodeURIComponent(raw)
+      }
+      catch {
+        return raw
       }
     }
-    return undefined
-  },
-})
-
-export const textBody = (): Extractor<string> => ({
-  extract: (ctx) => {
-    assertBodyUnused(ctx.req)
-    return ctx.req.text()
-  },
-})
-/* eslint-enable ts/promise-function-async */
-
-export const jsonBody: JsonBodyExtractor = <T = unknown>(
-  schema?: StandardSchemaV1<unknown, T>,
-): Extractor<T> => ({
-  extract: async (ctx) => {
-    assertBodyUnused(ctx.req)
-    let parsed: unknown
-    try {
-      parsed = await ctx.req.json()
-    }
-    catch {
-      throw new Rejection(400, 'Invalid JSON body')
-    }
-    return schema === undefined
-      ? parsed as T
-      : applySchema(parsed, schema, 422, 'JSON body')
-  },
-})
-
-export interface FormBodyExtractor {
-  (): Extractor<Record<string, File | string>>
-  <T>(): Extractor<T>
-  <T>(schema: StandardSchemaV1<unknown, T>): Extractor<T>
+  }
+  return undefined
 }
 
-export const formBody: FormBodyExtractor = <T = Record<string, File | string>>(
-  schema?: StandardSchemaV1<unknown, T>,
-): Extractor<T> => ({
-  extract: async (ctx) => {
-    assertBodyUnused(ctx.req)
-    const form = await ctx.req.formData()
-    const parsed: Record<string, File | string> = {}
-    for (const [key, value] of form.entries())
-      parsed[key] = value
-    return schema === undefined
-      ? parsed as T
-      : applySchema(parsed, schema, 422, 'form body')
-  },
-})
+export const textBody = async (request: Request): Promise<string> => {
+  assertBodyUnused(request)
+  return request.text()
+}
+
+export interface JsonBodyReader {
+  <T = unknown>(req: Request): Promise<T>
+  <T>(req: Request, schema: StandardSchemaV1<unknown, T>): Promise<T>
+}
+
+export const jsonBody: JsonBodyReader = async <T>(request: Request, schema?: StandardSchemaV1<unknown, T>): Promise<T> => {
+  assertBodyUnused(request)
+  let parsed: unknown
+  try {
+    parsed = await request.json()
+  }
+  catch {
+    throw new Rejection(400, 'Invalid JSON body')
+  }
+  return schema === undefined
+    ? parsed as T
+    : applySchema(parsed, schema, 422, 'JSON body')
+}
+
+export interface FormBodyReader {
+  (req: Request): Promise<Record<string, File | string>>
+  <T>(req: Request): Promise<T>
+  <T>(req: Request, schema: StandardSchemaV1<unknown, T>): Promise<T>
+}
+
+export const formBody: FormBodyReader = async <T = Record<string, File | string>>(request: Request, schema?: StandardSchemaV1<unknown, T>): Promise<T> => {
+  assertBodyUnused(request)
+  const form = await request.formData()
+  const parsed: Record<string, File | string> = {}
+  for (const [key, value] of form.entries())
+    parsed[key] = value
+  return schema === undefined
+    ? parsed as T
+    : applySchema(parsed, schema, 422, 'form body')
+}

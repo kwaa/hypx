@@ -1,49 +1,42 @@
-# Extractors and validation
+# Handlers and request data
 
-## Extract values with handler()
-
-Pass an array of extractors and a callback to `handler()`. The callback receives an array of extracted values in the same order.
+A handler is a plain function from `Request` to a response. Handlers that need routing data take a second argument, a context with the route `params` and bound app `state`. Everything else is read from the request with free functions:
 
 ```ts
-import { handler, json, path, query, router } from '@hypx/http'
+import { json, query, router } from '@hypx/http'
 
-const getUser = handler(
-  [
-    path<{ id: string }>(),
-    query()
-  ],
-  ([params, search]) => json({ id: params.id, term: search.term }),
-)
-
-const app = router().get('/users/:id', getUser)
+const app = router()
+  .get('/users/:id', (req, ctx) => json({
+    id: ctx.params.id,
+    term: query(req, 'term')
+  }))
 
 const response = await app.fetch(new Request('http://localhost/users/7?term=hypx'))
 console.log(await response.json())
 ```
 
-Extractors you can pass to `handler()`:
+Access request data with these helpers:
 
-- `path()` returns the path parameters. `path<T>()` types the result. `path(schema)` validates the parameters.
-- `query()` returns every query parameter. `query('key')` returns one value, or `undefined` when the key is missing. `query<T>()` types the result. `query(schema)` validates the parsed parameters.
-- `headers()` returns the request `Headers`.
-- `jsonBody()` parses the JSON body. `jsonBody<T>()` types the result. `jsonBody(schema)` validates the parsed value.
-- `textBody()` returns the body as a string.
-- `formBody()` parses a form body. `formBody<T>()` types the result. `formBody(schema)` validates the parsed value.
-- `cookie('name')` returns one cookie value from the `Cookie` header, or `undefined` when missing.
-- `state<S>()` returns the application state you set with `withState()`.
-- `extension(key)` returns a value stored on the request. See request extensions below.
-- `req()` returns the `Request` itself.
+- `param(req, 'id')` reads a route parameter by name, or `undefined` when the route has no such parameter.
+- `query(req)` returns every query parameter as a record. `query(req, 'key')` returns one value (the first occurrence), or `undefined` when the key is missing.
+- `jsonBody(req)` parses the JSON body. `jsonBody<T>(req)` types the result. `jsonBody(req, schema)` validates the parsed value.
+- `textBody(req)` returns the body as a string.
+- `formBody(req)` parses a form body. `formBody<T>(req)` types the result. `formBody(req, schema)` validates the parsed value.
+- `cookie(req, 'name')` returns one cookie value from the `Cookie` header, or `undefined` when missing.
+- `state<S>(req)` returns the application state bound with `withState()`, for one-argument handlers. Two-argument handlers read `ctx.state` instead.
+- Headers are on the request itself: `req.headers.get('x-client')`.
+
+Body readers (`jsonBody`, `textBody`, `formBody`) run in the order you call them, so an auth check can short-circuit before the body is parsed. Each reader throws a `Rejection` when the body was already read.
 
 Read a single query parameter when you do not need the rest.
 
 ```ts
-import { handler, json, query, router } from '@hypx/http'
+import { json, query, router } from '@hypx/http'
 
-const search = handler([
-  query('q')
-], ([term]) => json({ term }))
-
-const app = router().get('/search', search)
+const app = router()
+  .get('/search', req => json({
+    term: query(req, 'q')
+  }))
 
 const response = await app.fetch(new Request('http://localhost/search?q=hypx'))
 console.log(await response.json())
@@ -51,12 +44,12 @@ console.log(await response.json())
 
 ## Validate with a Standard Schema
 
-Pass a schema to `path()`, `query()`, or `jsonBody()`. The schema must follow the Standard Schema spec, so any compatible validator works. The router throws a `Rejection` when validation fails.
+Pass a schema to the body readers, or call `validate(schema, value)` for other parsed data such as the query record. The schema must follow the Standard Schema spec, so any compatible validator works. Validation failures throw a `Rejection`.
 
 ```ts
 import type { StandardSchemaV1 } from '@hypx/http'
 
-import { handler, jsonBody, router, text } from '@hypx/http'
+import { jsonBody, router, text } from '@hypx/http'
 
 const bodySchema: StandardSchemaV1<unknown, { count: number }> = {
   '~standard': {
@@ -77,11 +70,8 @@ const bodySchema: StandardSchemaV1<unknown, { count: number }> = {
   },
 }
 
-const double = handler([
-  jsonBody(bodySchema)
-], ([body]) => text(String(body.count * 2)))
-
-const app = router().post('/double', double)
+const app = router()
+  .post('/double', async req => text(String((await jsonBody(req, bodySchema)).count * 2)))
 
 const response = await app.fetch(new Request('http://localhost/double', {
   body: JSON.stringify({ count: 21 }),
@@ -92,16 +82,15 @@ console.log(await response.text())
 
 Invalid input gives these responses.
 
-- Invalid path parameters: `400`.
-- Invalid query parameters: `400`.
 - A body that is not valid JSON: `400` with the message `Invalid JSON body`.
-- A JSON body that fails schema validation: `422`.
+- A JSON or form body that fails schema validation: `422`.
+- Data that fails `validate()`: `400`.
 
 The error body is JSON. It contains an `error` message and, when a schema reported issues, an `issues` array.
 
 ## Throw a Rejection
 
-Throw a `Rejection` in a handler or an extractor to stop the request yourself. The router turns a thrown `Rejection` into a JSON response with the status and message you pass. Other errors pass through to the caller of `fetch`.
+Throw a `Rejection` in a handler to stop the request yourself. The router turns a thrown `Rejection` into a JSON response with the status and message you pass. Other errors pass through to the caller of `fetch`, unless an `onError` handler is set.
 
 ```ts
 import { Rejection, router, text } from '@hypx/http'
@@ -119,25 +108,17 @@ console.log(await response.json())
 
 ## Application state
 
-Type the state with `router<AppState>()`. Read it in `handler()` with `state<AppState>()`, or as `ctx.state` in a raw handler. Call `withState()` with the value to bind it, before or after registering handlers.
+Type the state with `router<AppState>()`. Read it as `ctx.state` in a two-argument handler, or with `state<AppState>(req)` in a one-argument handler. Call `withState()` with the value to bind it, before or after registering handlers. For standalone handlers, capturing the value in a closure is just as good and needs no binding.
 
 ```ts
-import { handler, json, path, router, state } from '@hypx/http'
+import { json, router } from '@hypx/http'
 
 interface AppState {
   prefix: string
 }
 
-const getItem = handler(
-  [
-    path<{ id: string }>(),
-    state<AppState>()
-  ],
-  ([params, appState]) => json({ item: `${appState.prefix}:${params.id}` }),
-)
-
 const app = router<AppState>()
-  .get('/items/:id', getItem)
+  .get('/items/:id', (_req, ctx) => json({ item: `${ctx.state.prefix}:${ctx.params.id}` }))
   .withState({ prefix: 'sku' })
 
 const response = await app.fetch(new Request('http://localhost/items/7'))
@@ -146,19 +127,15 @@ console.log(await response.json())
 
 ## Request extensions
 
-Create a key with `createExtension<T>()`. Store a value on a request with `setExtension()`. Read it in `handler()` with `extension(key)`, or anywhere with `getExtension()`.
+Create a key with `createExtension<T>()`. Store a value on a request with `setExtension()`. Read it anywhere with `getExtension()`.
 
 ```ts
-import { createExtension, extension, handler, json, router, setExtension } from '@hypx/http'
+import { createExtension, getExtension, json, router, setExtension } from '@hypx/http'
 
 const userKey = createExtension<{ role: string }>('user')
 
-const currentUser = handler([
-  extension(userKey)
-], ([user]) => json({ role: user?.role }))
-
 const app = router()
-  .get('/me', currentUser)
+  .get('/me', req => json({ role: getExtension(req, userKey)?.role }))
   .layer(async (request, next) => {
     setExtension(request, userKey, { role: 'admin' })
     return next(request)

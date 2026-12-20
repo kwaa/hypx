@@ -7,23 +7,19 @@ import { bench, run, summary } from 'mitata'
 // Benchmarks measure the built output, not the sources.
 /* eslint-disable antfu/no-import-dist */
 import { toBunServe } from '../dist/bun.js'
-import { handler, json, jsonBody, router, text } from '../dist/index.js'
+import { json, jsonBody, router, text } from '../dist/index.js'
 /* eslint-enable antfu/no-import-dist */
 
 const hypx = () =>
   router()
     .get('/', () => text('Hi'))
-    .post('/json', handler([
-      jsonBody(),
-    ], ([body]) => json(body)))
+    .post('/json', async req => json(await jsonBody(req)))
     .get('/id/:id', (_req, ctx) => text(`${ctx.params.id} ${new URL(_req.url).searchParams.get('name')}`))
     .fetch
 
 const hypxBun = () => toBunServe(router()
   .get('/', () => text('Hi'))
-  .post('/json', handler([
-    jsonBody(),
-  ], ([body]) => json(body)))
+  .post('/json', async req => json(await jsonBody(req)))
   .get('/id/:id', (_req, ctx) => text(`${ctx.params.id} ${new URL(_req.url).searchParams.get('name')}`)))
 
 const hono = () =>

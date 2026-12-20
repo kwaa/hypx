@@ -2,7 +2,7 @@ import type { AddressInfo } from 'node:net'
 
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { handler, headers, json, jsonBody, path, query, router, text, textBody } from '../src/index.js'
+import { json, jsonBody, query, router, text, textBody } from '../src/index.js'
 import { serve } from '../src/node.js'
 
 describe('@hypx/http/node adapter', () => {
@@ -16,20 +16,12 @@ describe('@hypx/http/node adapter', () => {
   it('serves static, parameterized, query, header, and JSON POST routes over node:http', async () => {
     const app = router()
       .get('/', () => text('Hi'))
-      .get('/id/:id', handler([
-        path<{ id: string }>(),
-        query(),
-        headers(),
-      ], ([p, q, h]) =>
-        text(`${p.id}:${q.name}`, {
-          headers: { 'x-powered-by': h.get('x-client') ?? 'benchmark' },
-        })))
-      .post('/json', handler([
-        jsonBody<{ count: number }>(),
-      ], ([b]) => json({ doubled: b.count * 2 })))
-      .post('/text', handler([
-        textBody(),
-      ], ([b]) => text(`echo:${b}`)))
+      .get('/id/:id', (_req, ctx) =>
+        text(`${ctx.params.id}:${query(_req, 'name')}`, {
+          headers: { 'x-powered-by': _req.headers.get('x-client') ?? 'benchmark' },
+        }))
+      .post('/json', async req => json({ doubled: (await jsonBody<{ count: number }>(req)).count * 2 }))
+      .post('/text', async req => text(`echo:${await textBody(req)}`))
 
     const server = serve(app, { hostname: '127.0.0.1', port: 0 })
     servers.push(server)

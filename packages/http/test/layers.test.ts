@@ -2,7 +2,7 @@ import type { LogEntry } from '../src/layers/logger.js'
 
 import { describe, expect, it } from 'vitest'
 
-import { createExtension, extension, handler, json, jsonBody, router, text } from '../src/index.js'
+import { createExtension, getExtension, json, jsonBody, router, text } from '../src/index.js'
 import { authTokenKey, authUserKey, basicAuth, bearerAuth } from '../src/layers/auth.js'
 import { bodyLimit } from '../src/layers/body-limit.js'
 import { compress } from '../src/layers/compress.js'
@@ -114,9 +114,9 @@ describe('@hypx/http preset layers', () => {
 
   it('bearerAuth and basicAuth verify credentials and populate request extensions', async () => {
     const bearerApp = router()
-      .get('/secret', handler([
-        extension(authTokenKey),
-      ], ([token]) => json({ token })))
+      .get('/secret', req => json({
+        token: getExtension(req, authTokenKey),
+      }))
       .routeLayer(bearerAuth({ realm: 'api', token: 's3cr3t' }))
 
     const denied = await bearerApp.fetch(new Request('http://localhost/secret'))
@@ -130,9 +130,9 @@ describe('@hypx/http preset layers', () => {
     expect(await ok.json()).toEqual({ token: 's3cr3t' })
 
     const basicApp = router()
-      .get('/admin', handler([
-        extension(authUserKey),
-      ], ([user]) => json({ user })))
+      .get('/admin', req => json({
+        user: getExtension(req, authUserKey),
+      }))
       .routeLayer(basicAuth({ password: 'pw', username: 'alice' }))
 
     const basicOk = await basicApp.fetch(new Request('http://localhost/admin', {
@@ -144,9 +144,7 @@ describe('@hypx/http preset layers', () => {
 
   it('requestId propagates incoming header or generates UUID and exposes extension', async () => {
     const app = router()
-      .get('/id', handler([
-        extension(requestIdKey),
-      ], ([id]) => text(id ?? '')))
+      .get('/id', req => text(getExtension(req, requestIdKey) ?? ''))
       .layer(requestId())
 
     const echoed = await app.fetch(new Request('http://localhost/id', {
@@ -215,18 +213,12 @@ describe('preset layer interaction fixes', () => {
   it('preserves auth extensions across bodyLimit in either layer order', async () => {
     const makeApp = (flip: boolean) => {
       const withAuth = router()
-        .post('/x', handler([
-          extension(authTokenKey),
-          jsonBody(),
-        ], ([tok, body]) => json({ body, tok: tok ?? null })))
+        .post('/x', async req => json({ body: await jsonBody(req), tok: getExtension(req, authTokenKey) ?? null }))
       const authed = withAuth.layer(bearerAuth({ token: 'secret' }))
       return flip
         ? authed.layer(bodyLimit({ maxSize: 1024 }))
         : router()
-            .post('/x', handler([
-              extension(authTokenKey),
-              jsonBody(),
-            ], ([tok, body]) => json({ body, tok: tok ?? null })))
+            .post('/x', async req => json({ body: await jsonBody(req), tok: getExtension(req, authTokenKey) ?? null }))
             .layer(bodyLimit({ maxSize: 1024 }))
             .layer(bearerAuth({ token: 'secret' }))
     }
@@ -253,9 +245,7 @@ describe('preset layer interaction fixes', () => {
     }
     const userKey = createExtension<User>('test.user')
     const app = router()
-      .get('/me', handler([
-        extension(userKey),
-      ], ([user]) => json({ user: user ?? null })))
+      .get('/me', req => json({ user: getExtension(req, userKey) ?? null }))
       .layer(bearerAuth<User>({
         extensionKey: userKey,
         verify: token => token === 'good'

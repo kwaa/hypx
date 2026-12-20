@@ -1,13 +1,8 @@
-import type {
-  ExtractionContext,
-  Extractor,
-  ExtractOutputs,
-  ExtractState,
-} from './extractors.js'
+import type { ExtractionContext } from './extractors.js'
 import type { RadixRouter } from './radix.js'
 import type { IntoResponse, MaybePromise } from './response.js'
 
-import { Rejection } from './extractors.js'
+import { registerRequestContext, Rejection } from './extractors.js'
 import { NullProtoObj } from './null-proto.js'
 import { createRadixRouter, isDynamicPath, isWildcardPath, joinPath, slicePath } from './radix.js'
 import { status, toResponse } from './response.js'
@@ -15,34 +10,24 @@ import { status, toResponse } from './response.js'
 export type {
   ExtensionKey,
   ExtractionContext,
-  Extractor,
-  ExtractOutputs,
-  ExtractState,
   StandardSchemaV1,
 } from './extractors.js'
 export {
   cookie,
   createExtension,
-  extension,
   formBody,
   getExtension,
-  headers,
   jsonBody,
-  path,
+  param,
   query,
   Rejection,
-  req,
   setExtension,
   state,
   textBody,
+  validate,
 } from './extractors.js'
 export type { IntoResponse, MaybePromise } from './response.js'
 export { html, json, redirect, status, text, withHeader } from './response.js'
-
-export interface CompiledHandler<S = never> {
-  readonly __hypxHandler: true
-  readonly run: (req: Request, params: Record<string, string>, state: S) => MaybePromise<Response>
-}
 
 export interface CompiledRouteEntry {
   readonly dispatch: DispatchFn
@@ -80,7 +65,7 @@ export type RawHandler<
 export type RouteHandler<
   S = never,
   P extends Record<string, string> = Record<string, string>,
-> = CompiledHandler<S> | RawHandler<S, P> | Response
+> = RawHandler<S, P> | Response
 
 export interface Router<S = never> {
   readonly all: <const P extends string, S2 = S>(path: P, h: RouteHandler<S2, ExtractPathParams<P>>) => Router<S | S2>
@@ -151,73 +136,9 @@ const finishResponse = (value: MaybePromise<IntoResponse>): MaybePromise<Respons
     ? value.then(toResponse, handleError)
     : toResponse(value)
 
-const isCompiledHandler = <S>(h: RouteHandler<S>): h is CompiledHandler<S> =>
-  typeof h === 'object' && '__hypxHandler' in h
-
-const runExtractorsAsync = async <
-  const E extends readonly Extractor<unknown, never>[],
-  S,
->(
-  extractors: E,
-  ctx: ExtractionContext<S>,
-  values: unknown[],
-  startIndex: number,
-  firstPromise: Promise<unknown>,
-  fn: (extracted: ExtractOutputs<E>) => MaybePromise<IntoResponse>,
-): Promise<Response> => {
-  try {
-    values[startIndex] = await firstPromise
-    for (let i = startIndex + 1; i < extractors.length; i++)
-      values[i] = await extractors[i].extract(ctx as ExtractionContext<never>)
-    const out = await fn(values as ExtractOutputs<E>)
-    return toResponse(out)
-  }
-  catch (err) {
-    return handleError(err)
-  }
-}
-
-export const handler = <const E extends readonly Extractor<unknown, never>[]>(
-  extractors: E,
-  fn: (extracted: ExtractOutputs<E>) => MaybePromise<IntoResponse>,
-): CompiledHandler<ExtractState<E>> => {
-  const len = extractors.length
-  const e0 = len === 1
-    ? extractors[0].extract
-    : undefined
-  return {
-    __hypxHandler: true,
-    run: (request, params, appState) => {
-      const ctx: ExtractionContext<ExtractState<E>> = { params, req: request, state: appState }
-      try {
-        if (e0 !== undefined) {
-          const r0 = e0(ctx as ExtractionContext<never>)
-          return r0 instanceof Promise
-            ? runExtractorsAsync(extractors, ctx, [undefined], 0, r0, fn)
-            : finishResponse(fn([r0] as ExtractOutputs<E>))
-        }
-        const values: unknown[] = []
-        for (let i = 0; i < len; i++) {
-          const result = extractors[i].extract(ctx as ExtractionContext<never>)
-          if (result instanceof Promise)
-            return runExtractorsAsync(extractors, ctx, values, i, result, fn)
-          values[i] = result
-        }
-        return finishResponse(fn(values as ExtractOutputs<E>))
-      }
-      catch (err) {
-        return handleError(err)
-      }
-    },
-  }
-}
-
 const wrapHandler = <S>(h: RouteHandler<S>, appState: S): DispatchFn => {
   if (h instanceof Response)
     return () => h.clone()
-
-  if (isCompiledHandler(h))
-    return (request, params) => h.run(request, params, appState)
 
   return (request, params) => {
     try {
@@ -277,6 +198,12 @@ const wrapErrorHandler = (dispatch: DispatchFn, errorHandler?: ErrorHandler): Di
 }
 /* eslint-enable ts/promise-function-async */
 
+const withRequestContext = (dispatch: DispatchFn, appState: unknown): DispatchFn => async (request, params) => {
+  if (params !== EMPTY_PARAMS || appState !== undefined)
+    registerRequestContext(request, params, appState)
+  return dispatch(request, params)
+}
+
 const defaultNotFound = (): Response => status(404, 'Not Found')
 
 const stripBody = (res: Response): Response =>
@@ -306,10 +233,13 @@ const createRouter = <S>(
             ...globalLayers,
             ...r.layers,
           ]
-      const dispatch = wrapErrorHandler(
+      const baseDispatch = wrapErrorHandler(
         applyLayers(wrapHandler(r.handler, appState), combinedLayers, !isDynamicPath(r.path)),
         errorHandler,
       )
+      const dispatch = r.handler instanceof Response
+        ? baseDispatch
+        : withRequestContext(baseDispatch, appState)
       tree.add(r.method, r.path, dispatch)
       list.push({
         dispatch,
@@ -336,10 +266,13 @@ const createRouter = <S>(
           return defaultNotFound()
         }
       : wrapHandler(fallbackHandler, appState)
-    compiledFallback = wrapErrorHandler(
+    const fallbackDispatch = wrapErrorHandler(
       applyLayers(baseFallback, globalLayers, true),
       errorHandler,
     )
+    compiledFallback = fallbackHandler instanceof Response
+      ? fallbackDispatch
+      : withRequestContext(fallbackDispatch, appState)
     compiledList = list
     compiledTree = tree
     return tree
@@ -494,27 +427,7 @@ const createRouter = <S>(
       g: globalLayers,
     },
     routes: storedRoutes,
-    withState: (nextState) => {
-      const bindHandler = (h: RouteHandler<S>): CompiledHandler<S> => {
-        const dispatch = wrapHandler(h, nextState)
-        return {
-          __hypxHandler: true,
-          run: (request, params): MaybePromise<Response> => dispatch(request, params),
-        }
-      }
-      return createRouter<S>(
-        storedRoutes.map(r => ({
-          ...r,
-          handler: bindHandler(r.handler),
-        })),
-        nextState,
-        fallbackHandler === undefined
-          ? undefined
-          : bindHandler(fallbackHandler),
-        globalLayers,
-        errorHandler,
-      )
-    },
+    withState: nextState => createRouter<S>(storedRoutes, nextState, fallbackHandler, globalLayers, errorHandler),
   }) as Router<S> & { readonly [ROUTER_INTERNAL]: RouterInternal }
 }
 

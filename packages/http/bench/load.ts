@@ -14,7 +14,7 @@ import { Hono } from 'hono'
 // Benchmarks measure the built output, not the sources.
 /* eslint-disable antfu/no-import-dist */
 import { serve as hypxServe } from '../dist/bun.js'
-import { handler, json, jsonBody, path, query, router, text } from '../dist/index.js'
+import { json, jsonBody, query, router, text } from '../dist/index.js'
 /* eslint-enable antfu/no-import-dist */
 
 interface EndpointDef {
@@ -113,21 +113,10 @@ const endpoints: EndpointDef[] = [
 
 const hypxApp = router()
   .get('/', () => text('Hi'))
-  .get('/id/:id', handler(
-    [
-      path<{ id: string }>(),
-      query('name'),
-    ],
-    ([p, name]) => text(`${p.id} ${name ?? ''}`, {
-      headers: { 'x-powered-by': 'benchmark' },
-    }),
-  ))
-  .post('/json', handler(
-    [
-      jsonBody<{ hello: string }>(),
-    ],
-    ([body]) => json(body),
-  ))
+  .get('/id/:id', (_req, ctx) => text(`${ctx.params.id} ${query(_req, 'name') ?? ''}`, {
+    headers: { 'x-powered-by': 'benchmark' },
+  }))
+  .post('/json', async req => json(await jsonBody<{ hello: string }>(req)))
 
 // --- elysia ---------------------------------------------------------------
 

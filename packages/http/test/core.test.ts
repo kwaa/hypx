@@ -5,23 +5,20 @@ import { describe, expect, it } from 'vitest'
 import {
   cookie,
   createExtension,
-  extension,
   formBody,
-  handler,
-  headers,
+  getExtension,
   html,
   json,
   jsonBody,
-  path,
+  param,
   query,
   redirect,
-  req,
   router,
   setExtension,
-  state,
   status,
   text,
   textBody,
+  validate,
   withHeader,
 } from '../src/index.js'
 
@@ -74,20 +71,11 @@ describe('@hypx/http core', () => {
   it('supports Axum-style route composition, nest, merge, state, and fallback', async () => {
     interface AppState { prefix: string }
 
-    const getItem = handler(
-      [
-        path<{ id: string }>(),
-        state<AppState>(),
-      ],
-      ([p, s]) => json({ item: `${s.prefix}:${p.id}` }),
-    )
-    const deleteItem = handler([
-      path<{ id: string }>(),
-    ], ([p]) => status(204, null, {
-      headers: { 'x-deleted': p.id },
-    }))
-
-    const items = router<AppState>().get('/:id', getItem).delete('/:id', deleteItem)
+    const items = router<AppState>()
+      .get('/:id', (_req, ctx) => json({ item: `${ctx.state.prefix}:${ctx.params.id}` }))
+      .delete('/:id', (_req, ctx) => status(204, null, {
+        headers: { 'x-deleted': ctx.params.id },
+      }))
     const extra = router<AppState>().get('/ping', () => 'pong').post('/ping', () => 'posted')
 
     const app = router<AppState>()
@@ -127,26 +115,17 @@ describe('@hypx/http core', () => {
     })
 
     const app = router()
-      .get('/id/:id', handler(
-        [
-          path<{ id: string }>(),
-          query(querySchema),
-          headers(),
-        ],
-        ([p, q, h]) => text(`${p.id} ${q.name}`, {
-          headers: { 'x-powered-by': h.get('x-client') ?? 'hypx' },
-        }),
-      ))
-      .post('/json', handler(
-        [
-          jsonBody(bodySchema),
-          req(),
-        ],
-        ([body, request]) => json({ count: body.count, method: request.method }),
-      ))
-      .post('/text', handler([
-        textBody(),
-      ], ([body]) => html(`<p>${body}</p>`)))
+      .get('/id/:id', async (req, ctx) => {
+        const q = await validate(querySchema, query(req))
+        return text(`${ctx.params.id} ${q.name}`, {
+          headers: { 'x-powered-by': req.headers.get('x-client') ?? 'hypx' },
+        })
+      })
+      .post('/json', async (req) => {
+        const body = await jsonBody(req, bodySchema)
+        return json({ count: body.count, method: req.method })
+      })
+      .post('/text', async req => html(`<p>${await textBody(req)}</p>`))
       .get('/old', () => redirect('/new', 301))
 
     const okRes = await app.fetch(new Request('http://localhost/id/10?name=hypx', {
@@ -238,10 +217,10 @@ describe('@hypx/http core', () => {
 
     const app = router()
       .get('/static', staticOk)
-      .get('/search', handler([
-        query('q'),
-        extension(userExt),
-      ], ([q, u]) => json({ q, role: u?.role })))
+      .get('/search', req => json({
+        q: query(req, 'q'),
+        role: getExtension(req, userExt)?.role,
+      }))
       .layer(async (request, next) => {
         setExtension(request, userExt, { role: 'admin' })
         return next(request)
@@ -301,9 +280,7 @@ describe('@hypx/http error handling and routing semantics', () => {
       },
     }
     const app = router()
-      .post('/users', handler([
-        jsonBody(issueSchema),
-      ], ([body]) => json(body)))
+      .post('/users', async req => json(await jsonBody(req, issueSchema)))
       .onError(() => json({ caught: true }, { status: 500 }))
 
     const res = await app.fetch(new Request('http://localhost/users', {
@@ -430,31 +407,16 @@ describe('@hypx/http error handling and routing semantics', () => {
     expect(await rOutside.text()).toBe('Not Found')
   })
 
-  it('supports single-key path() and reports unknown path params', async () => {
+  it('reads path params via param() and returns undefined for unknown names', async () => {
     const app = router()
-      .get('/users/:id', handler([
-        path('id'),
-      ], ([id]) => text(`user:${id}`)))
+      .get('/users/:id', req => text(`user:${param(req, 'id')}`))
+      .get('/missing/:id', req => text(`user:${param(req, 'idd') ?? 'missing'}`))
 
     const ok = await app.fetch(new Request('http://localhost/users/42'))
     expect(await ok.text()).toBe('user:42')
 
-    let caught = ''
-    const bad = router()
-      .get('/users/:id', handler([
-        path('idd'),
-      ], ([id]) => text(`user:${id}`)))
-      .onError((err) => {
-        caught = err instanceof Error
-          ? err.message
-          : String(err)
-        return text('handled', { status: 500 })
-      })
-
-    const res = await bad.fetch(new Request('http://localhost/users/42'))
-    expect(res.status).toBe(500)
-    expect(caught).toContain('Unknown path param "idd"')
-    expect(caught).toContain('id')
+    const missing = await app.fetch(new Request('http://localhost/missing/42'))
+    expect(await missing.text()).toBe('user:missing')
   })
 
   it('decodes percent-encoded path params', async () => {
@@ -491,10 +453,11 @@ describe('@hypx/http error handling and routing semantics', () => {
 
   it('rejects double body reads with a 400 Rejection', async () => {
     const app = router()
-      .post('/b', handler([
-        jsonBody(),
-        textBody(),
-      ], ([body]) => json({ body })))
+      .post('/b', async (req) => {
+        const body = await jsonBody(req)
+        await textBody(req)
+        return json({ body })
+      })
 
     const res = await app.fetch(new Request('http://localhost/b', {
       body: '{"a":1}',
@@ -514,23 +477,19 @@ describe('@hypx/http JS-natural conveniences', () => {
     const app = router<AppState>()
       .withState({ prefix: 'sku' })
       .get('/items/:id', (_req, ctx) => json({ item: `${ctx.state.prefix}:${ctx.params.id}` }))
-      .get('/via-extractor', handler([
-        state<AppState>(),
-      ], ([s]) => text(s.prefix)))
+      .get('/via-ctx', (_req, ctx) => text(ctx.state.prefix))
 
     const r1 = await app.fetch(new Request('http://localhost/items/9'))
     expect(await r1.json()).toEqual({ item: 'sku:9' })
 
-    const r2 = await app.fetch(new Request('http://localhost/via-extractor'))
+    const r2 = await app.fetch(new Request('http://localhost/via-ctx'))
     expect(await r2.text()).toBe('sku')
   })
 
   it('app.request() builds requests against a dummy base', async () => {
     const app = router()
       .get('/hello/:name', (_req, ctx) => text(`hi ${ctx.params.name}`))
-      .post('/echo', handler([
-        jsonBody(),
-      ], ([body]) => json(body)))
+      .post('/echo', async req => json(await jsonBody(req)))
 
     const r1 = await app.request('/hello/world')
     expect(await r1.text()).toBe('hi world')
@@ -555,10 +514,10 @@ describe('@hypx/http JS-natural conveniences', () => {
 
   it('extracts form bodies and cookies', async () => {
     const app = router()
-      .post('/form', handler([
-        formBody(),
-        cookie('session'),
-      ], ([form, session]) => json({ name: form.name, session: session ?? null })))
+      .post('/form', async (req) => {
+        const form = await formBody(req)
+        return json({ name: form.name, session: cookie(req, 'session') ?? null })
+      })
 
     const form = new FormData()
     form.set('name', 'hypx')
