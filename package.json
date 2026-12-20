@@ -27,6 +27,7 @@
     "eslint": "catalog:",
     "eslint-plugin-oxlint": "catalog:",
     "eslint-plugin-slop": "catalog:",
+    "mitata": "catalog:",
     "oxlint": "catalog:",
     "skills": "catalog:",
     "tsdown": "catalog:",

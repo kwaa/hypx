@@ -50,9 +50,6 @@
   },
   "devDependencies": {
     "alien-signals": "catalog:",
-    "mitata": "catalog:",
-    "signal-polyfill": "catalog:",
-    "tsdown": "catalog:",
-    "vitest": "catalog:"
+    "signal-polyfill": "catalog:"
   }
 }

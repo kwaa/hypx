@@ -16,7 +16,6 @@
     "@nolebase/vitepress-plugin-inline-link-preview": "catalog:",
     "@nolebase/vitepress-plugin-meta": "catalog:",
     "@shikijs/vitepress-twoslash": "catalog:",
-    "@types/node": "catalog:",
     "signal-polyfill": "catalog:",
     "vitepress": "catalog:",
     "vue": "catalog:"
