@@ -109,7 +109,7 @@ interface StoredRoute<S> {
 
 const EMPTY_PARAMS: Record<string, string> = Object.freeze(new NullProtoObj<Record<string, string>>())
 
-const ROUTER_INTERNAL = Symbol('hypx.http.routerInternal')
+const ROUTER_INTERNAL = Symbol('hypx.server.routerInternal')
 
 // Short keys keep the size-budgeted entry small: e=errorHandler, f=fallbackHandler, g=globalLayers
 interface RouterInternal {
@@ -200,7 +200,7 @@ const wrapErrorHandler = (dispatch: DispatchFn, errorHandler?: ErrorHandler): Di
 }
 /* eslint-enable ts/promise-function-async */
 
-const withRequestContext = (dispatch: DispatchFn, appState: unknown): DispatchFn => async (request, params) => {
+const withRequestContext = (dispatch: DispatchFn, appState: unknown): DispatchFn => (request, params): MaybePromise<Response> => {
   if (params !== EMPTY_PARAMS || appState !== undefined)
     registerRequestContext(request, params, appState)
   return dispatch(request, params)
@@ -266,13 +266,17 @@ const createRouter = <S>(
     const methodNotAllowedDispatch = methodNotAllowedHandler === undefined
       ? undefined
       : wrapHandler(methodNotAllowedHandler, appState)
-    const baseFallback: DispatchFn = async (request) => {
+    const baseFallback: DispatchFn = (request): MaybePromise<Response> => {
       const allowed = tree.allowedMethods(slicePath(request.url))
       if (allowed.length > 0) {
         if (allowed.includes('GET') && !allowed.includes('HEAD'))
           allowed.push('HEAD')
-        if (methodNotAllowedDispatch !== undefined)
-          return withAllow(await methodNotAllowedDispatch(request, EMPTY_PARAMS), allowed)
+        if (methodNotAllowedDispatch !== undefined) {
+          const result = methodNotAllowedDispatch(request, EMPTY_PARAMS)
+          return result instanceof Promise
+            ? result.then(res => withAllow(res, allowed))
+            : withAllow(result, allowed)
+        }
         return text('Method Not Allowed', {
           headers: {
             allow: allowed.join(', '),
@@ -402,7 +406,7 @@ const createRouter = <S>(
       let nextMethodNotAllowed = methodNotAllowedHandler as RouteHandler<S | S2> | undefined
       if (nextMethodNotAllowed === undefined && internal?.m !== undefined) {
         const subMethodDispatch = wrapHandler(internal.m as RouteHandler<S | S2>, appState)
-        nextMethodNotAllowed = async (request: Request) => {
+        nextMethodNotAllowed = (request: Request): MaybePromise<Response> => {
           if (nestScope !== '/') {
             const pathname = slicePath(request.url)
             if (pathname !== nestScope && !pathname.startsWith(`${nestScope}/`))
@@ -415,7 +419,7 @@ const createRouter = <S>(
       if (nextFallback === undefined && internal?.f !== undefined) {
         const subDispatch = wrapHandler(internal.f as RouteHandler<S | S2>, appState)
         const scope = joinPath(prefix, '/')
-        nextFallback = async (request: Request) => {
+        nextFallback = (request: Request): MaybePromise<Response> => {
           if (scope !== '/') {
             const pathname = slicePath(request.url)
             if (pathname !== scope && !pathname.startsWith(`${scope}/`))

@@ -26,7 +26,7 @@ A computed value does not run until you read it. It runs again only when a depen
 
 ## Effects with Watcher
 
-There is no `effect()` in the proposal. Observe signals with `Signal.subtle.Watcher`: call `watch()` with the signals to observe, read pending computed values in the notify callback via `getPending()`, then call `watch()` again with no arguments to rearm. See the [TC39 polyfill page](./polyfill.md) for options, the watcher contract, and subtle helpers.
+There is no `effect()` in the proposal. Observe signals with `Signal.subtle.Watcher`: call `watch()` with the signals to observe. Reading or writing signals inside the notify callback throws, so schedule the reads with `queueMicrotask`: read pending computed values via `getPending()`, then call `watch()` again with no arguments to rearm. See the [TC39 polyfill page](./polyfill.md) for options, the watcher contract, and subtle helpers.
 
 ```ts
 import { Signal } from '@hypx/signal'
@@ -35,11 +35,14 @@ const count = new Signal.State(1)
 const doubled = new Signal.Computed(() => count.get() * 2)
 
 const watcher = new Signal.subtle.Watcher(() => {
-  for (const pending of watcher.getPending())
-    console.log(pending.get())
-  watcher.watch()
+  queueMicrotask(() => {
+    for (const pending of watcher.getPending())
+      console.log(pending.get())
+    watcher.watch()
+  })
 })
 
 watcher.watch(doubled)
+console.log(doubled.get())
 count.set(2)
 ```

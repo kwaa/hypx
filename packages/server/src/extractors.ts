@@ -12,7 +12,7 @@ export interface ExtensionKey<T> {
   readonly id: symbol
 }
 
-const EXT_SLOT = Symbol.for('hypx.http.extensions')
+const EXT_SLOT = Symbol.for('hypx.server.extensions')
 const fallbackExtMap = new WeakMap<Request, Map<symbol, unknown>>()
 type RequestWithExt = Request & { [EXT_SLOT]?: Map<symbol, unknown> }
 
